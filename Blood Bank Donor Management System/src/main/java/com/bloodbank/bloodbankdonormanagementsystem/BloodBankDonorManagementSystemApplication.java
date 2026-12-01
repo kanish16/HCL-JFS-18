@@ -11,6 +11,7 @@ import com.bloodbank.bloodbankdonormanagementsystem.repository.CrudRepository;
 import com.bloodbank.bloodbankdonormanagementsystem.repository.InMemoryRepository;
 import com.bloodbank.bloodbankdonormanagementsystem.service.BloodBankReportingService;
 import com.bloodbank.bloodbankdonormanagementsystem.service.DonorNotificationService;
+import com.bloodbank.bloodbankdonormanagementsystem.service.NetworkAvailabilityService;
 import com.bloodbank.bloodbankdonormanagementsystem.strategy.CompatibilityStrategy;
 import com.bloodbank.bloodbankdonormanagementsystem.util.CsvDataLoader;
 import org.springframework.boot.CommandLineRunner;
@@ -22,6 +23,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
@@ -43,6 +45,8 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 
 	private static BloodBankReportingService reportingService;
 
+	private static NetworkAvailabilityService networkService;
+
 	private static Scanner scanner;
 
 	public static void main(String[] args) {
@@ -61,6 +65,7 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 		CsvDataLoader.loadBloodUnitsFromCsv("data/blood_units.csv", bloodUnitRepository);
 		reportingService = new BloodBankReportingService(donorRepository, bloodUnitRepository, bloodRequestRepository);
 		notificationService = new DonorNotificationService(donorRepository);
+		networkService = new NetworkAvailabilityService();
 		System.out.println("Active Donors count: " + donorRepository.count());
 		System.out.println("Active Inventory count: " + bloodUnitRepository.count() + "\n");
 
@@ -71,11 +76,11 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 
 		do {
 			printMenu();
-			System.out.print("Select an option (0-9): ");
+			System.out.print("Select an option (0-10): ");
 
 			if (!scanner.hasNextInt()) {
 				String invalidInput = scanner.next();
-				System.out.println("\n[!] Invalid input: '" + invalidInput + "'. Please enter a number between 0 and 9.\n");
+				System.out.println("\n[!] Invalid input: '" + invalidInput + "'. Please enter a number between 0 and 10.\n");
 				continue;
 			}
 
@@ -93,9 +98,11 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 					case 7 -> handleFlagExpiringUnits();
 					case 8 -> handleViewStockDashboard();
 					case 9 -> handleEmergencyBroadcast();
+					case 10 -> handleNetworkStockCheck();
 					case 0 -> {
 						System.out.println("\nExiting Blood Bank System. Session closed.");
 						notificationService.shutdown();
+						networkService.shutdown();
 						running = false;
 					}
 					default -> System.out.println("\n[!] Choice out of range. Please choose between 0 and 8.\n");
@@ -128,6 +135,7 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 		System.out.println("7. [FR7] View Expiry Alerts (Expiring in 3 Days)");
 		System.out.println("8. [FR8] View Stock Dashboard by Blood Group");
 		System.out.println("9. [FR9] Emergency Async Donor Broadcast (CompletableFuture)");
+		System.out.println("10. [FR10] Parallel Regional Network Stock Check (CompletableFuture)");
 		System.out.println("0. Exit");
 		System.out.println("-------------------------------------------------");
 	}
@@ -327,6 +335,44 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 			future.cancel(true);
 		} catch (InterruptedException | ExecutionException e) {
 			System.err.println("[ERROR] Async execution failed safely: " + e.getMessage());
+		}
+	}
+
+	private static void handleNetworkStockCheck() {
+		System.out.println("\n--- [FR10] Parallel Regional Network Stock Check ---");
+		System.out.print("Enter Required Blood Group (e.g., O-): ");
+		String bloodGroup = scanner.nextLine().trim().toUpperCase();
+		System.out.print("Enter Component Type (PRBC / FFP / PLATELETS): ");
+		String component = scanner.nextLine().trim().toUpperCase();
+
+		System.out.println("[NETWORK QUERY] Pinged 4 regional blood banks concurrently...");
+		long start = System.currentTimeMillis();
+
+		try {
+			List<NetworkAvailabilityService.PartnerStockResult> results =
+					networkService.checkNetworkAvailabilityAsync(bloodGroup, component)
+							.get(3, TimeUnit.SECONDS);
+
+			long elapsed = System.currentTimeMillis() - start;
+			System.out.println("\n--- Regional Availability Summary (Completed in " + elapsed + " ms) ---");
+			System.out.printf("%-32s | %-10s | %-35s%n", "PARTNER BLOOD BANK", "UNITS", "NODE STATUS");
+			System.out.println("-----------------------------------------------------------------------------------");
+
+			for (var res : results) {
+				System.out.printf("%-32s | %-10d | %-35s%n",
+						res.bankName(), res.matchingUnits(), res.statusNote());
+			}
+
+			int networkTotal = results.stream()
+					.mapToInt(NetworkAvailabilityService.PartnerStockResult::matchingUnits)
+					.sum();
+			long offlineNodes = results.stream().filter(r -> !r.reachable()).count();
+
+			System.out.printf("\nTotal Compatible Network Units: %d | Unreachable Nodes Handled: %d\n\n",
+					networkTotal, offlineNodes);
+
+		} catch (Exception e) {
+			System.err.println("[NETWORK ERROR] Parallel check aborted safely: " + e.getMessage() + "\n");
 		}
 	}
 }
