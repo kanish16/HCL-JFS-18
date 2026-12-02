@@ -1,8 +1,8 @@
 package com.bloodbank.bloodbankdonormanagementsystem.model;
 
-import java.time.LocalDateTime;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Objects;
-import java.util.Optional;
 
 public class BloodRequest extends BaseEntity {
     private static int requestCounter = 7000;
@@ -12,39 +12,26 @@ public class BloodRequest extends BaseEntity {
     private final String bloodGroup;
     private final String componentType;
     private final int unitsRequired;
-    private final String urgency; // ROUTINE, URGENT, STAT
-    private final LocalDateTime requestedAt;
-    private String status;        // PENDING, FULFILLED, CANCELLED
-    private LocalDateTime requiredBy;
+    private final String urgency;
+    private final Instant requestedAt;
+    private RequestStatus status;
 
-    // Chained Constructor 1 (Defaults urgency to ROUTINE)
-    public BloodRequest(String hospitalName, String bloodGroup, String componentType, int unitsRequired) {
-        this(hospitalName, bloodGroup, componentType, unitsRequired, "ROUTINE");
-    }
-
-    // Primary Constructor 2
     public BloodRequest(String hospitalName, String bloodGroup, String componentType, int unitsRequired, String urgency) {
         super("REQ-" + (++requestCounter));
-
-        if (hospitalName == null || hospitalName.trim().isEmpty()) {
+        if (hospitalName == null || hospitalName.isBlank()) {
             throw new IllegalArgumentException("Hospital name cannot be blank");
         }
         if (unitsRequired <= 0) {
-            throw new IllegalArgumentException("Units required must be greater than 0");
+            throw new IllegalArgumentException("Units required must be positive");
         }
-
         this.requestId = getId();
         this.hospitalName = hospitalName.trim();
-        this.bloodGroup = Objects.requireNonNull(bloodGroup, "Blood group cannot be null");
-        this.componentType = Objects.requireNonNull(componentType, "Component type cannot be null");
+        this.bloodGroup = Objects.requireNonNull(bloodGroup, "Blood group is required").trim().toUpperCase();
+        this.componentType = Objects.requireNonNull(componentType, "Component type is required").trim().toUpperCase();
         this.unitsRequired = unitsRequired;
-        this.urgency = Objects.requireNonNull(urgency, "Urgency cannot be null");
-        this.requestedAt = LocalDateTime.now();
-        this.status = "PENDING";
-    }
-
-    public boolean isHighPriority() {
-        return "STAT".equalsIgnoreCase(this.urgency) || "URGENT".equalsIgnoreCase(this.urgency);
+        this.urgency = Objects.requireNonNull(urgency, "Urgency is required").trim().toUpperCase();
+        this.requestedAt = Instant.now(Clock.systemUTC());
+        this.status = new RequestStatus.Pending();
     }
 
     public String getRequestId() { return requestId; }
@@ -53,26 +40,10 @@ public class BloodRequest extends BaseEntity {
     public String getComponentType() { return componentType; }
     public int getUnitsRequired() { return unitsRequired; }
     public String getUrgency() { return urgency; }
-    public LocalDateTime getRequestedAt() { return requestedAt; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = Objects.requireNonNull(status, "Status cannot be null"); }
-    public Optional<LocalDateTime> getRequiredBy() { return Optional.ofNullable(requiredBy); }
-    public void setRequiredBy(LocalDateTime requiredBy) { this.requiredBy = requiredBy; }
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        BloodRequest that = (BloodRequest) o;
-        return Objects.equals(requestId, that.requestId);
-    }
+    public Instant getRequestedAt() { return requestedAt; }
+    public RequestStatus getStatus() { return status; }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(requestId);
-    }
-
-    @Override
-    public String toString() {
-        return "BloodRequest{id='" + requestId + "', hospital='" + hospitalName + "', group='" + bloodGroup + "', units=" + unitsRequired + ", urgency='" + urgency + "', status='" + status + "'}";
+    public void setStatus(RequestStatus status) {
+        this.status = Objects.requireNonNull(status, "RequestStatus cannot be null");
     }
 }

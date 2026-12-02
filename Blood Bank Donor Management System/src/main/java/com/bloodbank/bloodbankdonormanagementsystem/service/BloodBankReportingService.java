@@ -1,10 +1,12 @@
 package com.bloodbank.bloodbankdonormanagementsystem.service;
 
+import com.bloodbank.bloodbankdonormanagementsystem.dto.BloodUnitSummaryDto;
 import com.bloodbank.bloodbankdonormanagementsystem.model.BloodRequest;
 import com.bloodbank.bloodbankdonormanagementsystem.model.BloodUnit;
 import com.bloodbank.bloodbankdonormanagementsystem.model.Donor;
 import com.bloodbank.bloodbankdonormanagementsystem.repository.CrudRepository;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -15,196 +17,86 @@ public class BloodBankReportingService {
     private final CrudRepository<Donor, String> donorRepo;
     private final CrudRepository<BloodUnit, String> unitRepo;
     private final CrudRepository<BloodRequest, String> requestRepo;
+    private final Clock clock;
 
     public BloodBankReportingService(CrudRepository<Donor, String> donorRepo,
                                      CrudRepository<BloodUnit, String> unitRepo,
                                      CrudRepository<BloodRequest, String> requestRepo) {
+        this(donorRepo, unitRepo, requestRepo, Clock.systemUTC());
+    }
+
+    public BloodBankReportingService(CrudRepository<Donor, String> donorRepo,
+                                     CrudRepository<BloodUnit, String> unitRepo,
+                                     CrudRepository<BloodRequest, String> requestRepo,
+                                     Clock clock) {
         this.donorRepo = donorRepo;
         this.unitRepo = unitRepo;
         this.requestRepo = requestRepo;
+        this.clock = clock;
     }
 
-    /**
-     * Report 1: FEFO Inventory Expiry Report
-     * Streams Pipeline: filter -> sorted (Comparator) -> collect / forEach
-     */
-    public void generateFefoExpiryReport() {
-        System.out.println("\n==========================================================================");
-        System.out.println("                   FEFO INVENTORY EXPIRY AUDIT REPORT                     ");
-        System.out.println("==========================================================================");
-
-        List<BloodUnit> activeUnits = unitRepo.findAll().stream()
-                .filter(u -> "AVAILABLE".equalsIgnoreCase(u.getStatus()))
+    public List<BloodUnitSummaryDto> getAvailableUnitsFefo() {
+        return unitRepo.findAll().stream()
+                .filter(u -> u.getStatus().isAvailableForIssue())
                 .sorted(Comparator.comparing(BloodUnit::getExpiryDate)
                         .thenComparing(BloodUnit::getCollectionDate))
+                .map(BloodUnitSummaryDto::fromEntity)
                 .toList();
+    }
 
+    public void generateFefoExpiryReport() {
+        System.out.println("\n--- [FR3] FEFO Inventory Expiry Report ---");
+        List<BloodUnitSummaryDto> activeUnits = getAvailableUnitsFefo();
         if (activeUnits.isEmpty()) {
-            System.out.println("[INFO] No available units in inventory.");
+            System.out.println("[INFO] No available units in inventory.\n");
             return;
         }
-
-        System.out.printf("%-10s | %-6s | %-12s | %-12s | %-12s | %-10s%n",
+        System.out.printf("%-10s | %-6s | %-12s | %-12s | %-12s | %-12s%n",
                 "BARCODE", "GROUP", "COMPONENT", "COLLECTED", "EXPIRY", "STATUS");
-        System.out.println("--------------------------------------------------------------------------");
-
-        activeUnits.stream()
-                .map(u -> String.format("%-10s | %-6s | %-12s | %-12s | %-12s | %-10s",
-                        u.getBarcode(), u.getBloodGroup(), u.getComponentType(),
-                        u.getCollectionDate(), u.getExpiryDate(), u.getStatus()))
-                .forEach(System.out::println);
+        System.out.println("----------------------------------------------------------------------------");
+        activeUnits.forEach(dto -> System.out.printf("%-10s | %-6s | %-12s | %-12s | %-12s | %-12s%n",
+                dto.barcode(), dto.bloodGroup(), dto.componentType(),
+                dto.collectionDate(), dto.expiryDate(), dto.statusLabel()));
         System.out.println();
     }
 
-    /**
-     * Report 2: Critical Expiry Alerts (Next 3 Days)
-     * Streams Pipeline: filter (date range) -> sorted -> map -> forEach
-     */
     public void generateExpiryAlertReport(int daysThreshold) {
-        System.out.println("\n==========================================================================");
-        System.out.printf("          CRITICAL EXPIRY ALERT REPORT (NEXT %d DAYS)                     \n", daysThreshold);
-        System.out.println("==========================================================================");
+        System.out.printf("\n--- [FR7] Critical Expiry Alert Report (Next %d Days, UTC) ---\n", daysThreshold);
+        LocalDate todayUtc = LocalDate.now(clock);
+        LocalDate alertLimit = todayUtc.plusDays(daysThreshold);
 
-        LocalDate today = LocalDate.now();
-        LocalDate alertLimit = today.plusDays(daysThreshold);
-
-        List<BloodUnit> expiring = unitRepo.findAll().stream()
-                .filter(u -> "AVAILABLE".equalsIgnoreCase(u.getStatus()))
-                .filter(u -> !u.getExpiryDate().isBefore(today) && !u.getExpiryDate().isAfter(alertLimit))
-                .sorted(Comparator.comparing(BloodUnit::getExpiryDate))
+        List<BloodUnitSummaryDto> expiring = getAvailableUnitsFefo().stream()
+                .filter(dto -> !dto.expiryDate().isBefore(todayUtc) && !dto.expiryDate().isAfter(alertLimit))
                 .toList();
 
         if (expiring.isEmpty()) {
-            System.out.printf("[INFO] Zero units expiring within the next %d days.\n", daysThreshold);
+            System.out.printf("[INFO] Zero units expiring within the next %d days.\n\n", daysThreshold);
             return;
         }
-
-        System.out.printf("%-10s | %-6s | %-12s | %-12s | %-15s%n",
-                "BARCODE", "GROUP", "COMPONENT", "EXPIRY DATE", "DAYS REMAINING");
-        System.out.println("--------------------------------------------------------------------------");
-
-        expiring.stream()
-                .map(u -> {
-                    long daysRemaining = ChronoUnit.DAYS.between(today, u.getExpiryDate());
-                    return String.format("%-10s | %-6s | %-12s | %-12s | %d day(s)",
-                            u.getBarcode(), u.getBloodGroup(), u.getComponentType(),
-                            u.getExpiryDate(), daysRemaining);
-                })
-                .forEach(System.out::println);
+        expiring.forEach(dto -> {
+            long daysRemaining = ChronoUnit.DAYS.between(todayUtc, dto.expiryDate());
+            System.out.printf("%-10s | %-6s | %-12s | %-12s | %d day(s)%n",
+                    dto.barcode(), dto.bloodGroup(), dto.componentType(), dto.expiryDate(), daysRemaining);
+        });
         System.out.println();
     }
 
-    /**
-     * Report 3: Comprehensive Multi-Dimensional Stock Dashboard
-     * Streams Pipeline: filter -> groupingBy (counting) + groupingBy (component)
-     */
     public void generateStockDashboardReport() {
-        System.out.println("\n==========================================================================");
-        System.out.println("                   BLOOD INVENTORY METRICS & DASHBOARD                    ");
-        System.out.println("==========================================================================");
+        System.out.println("\n--- [FR8] Blood Inventory Metrics & Dashboard ---");
+        List<BloodUnitSummaryDto> available = getAvailableUnitsFefo();
 
-        List<BloodUnit> availableUnits = unitRepo.findAll().stream()
-                .filter(u -> "AVAILABLE".equalsIgnoreCase(u.getStatus()))
-                .toList();
+        Map<String, Long> countByGroup = available.stream()
+                .collect(Collectors.groupingBy(BloodUnitSummaryDto::bloodGroup, Collectors.counting()));
 
-        if (availableUnits.isEmpty()) {
-            System.out.println("[INFO] Stock inventory is completely exhausted.");
-            return;
-        }
+        List.of("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-").forEach(bg ->
+                System.out.printf("%-6s : %d unit(s)%n", bg, countByGroup.getOrDefault(bg, 0L)));
 
-        // 1. Grouping by Blood Group
-        Map<String, Long> countByGroup = availableUnits.stream()
-                .collect(Collectors.groupingBy(BloodUnit::getBloodGroup, Collectors.counting()));
+        long openRequests = requestRepo.findAll().stream()
+                .filter(r -> r.getStatus().isOpen())
+                .count();
 
-        // 2. Grouping by Component Type
-        Map<String, Long> countByComponent = availableUnits.stream()
-                .collect(Collectors.groupingBy(BloodUnit::getComponentType, Collectors.counting()));
-
-        System.out.println("AVAILABLE STOCK BY BLOOD GROUP:");
-        System.out.printf("%-12s | %-10s%n", "BLOOD GROUP", "COUNT");
-        System.out.println("-------------------------");
-        List.of("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-").stream()
-                .map(bg -> String.format("%-12s | %-10d", bg, countByGroup.getOrDefault(bg, 0L)))
-                .forEach(System.out::println);
-
-        System.out.println("\nAVAILABLE STOCK BY COMPONENT:");
-        System.out.printf("%-14s | %-10s%n", "COMPONENT", "COUNT");
-        System.out.println("---------------------------");
-        countByComponent.entrySet().stream()
-                .map(e -> String.format("%-14s | %-10d", e.getKey(), e.getValue()))
-                .forEach(System.out::println);
-
-        long totalUnits = availableUnits.size();
-        System.out.println("---------------------------");
-        System.out.println("Total Active Inventory Units : " + totalUnits);
-        System.out.println("Total Donors in Registry     : " + donorRepo.count());
-        System.out.println();
-    }
-
-    /**
-     * Report 4: Hospital Request Priority & Triage Report
-     * Streams Pipeline: sorted (custom lambda comparator) -> collect
-     */
-    public void generateHospitalRequestTriageReport() {
-        System.out.println("\n==========================================================================");
-        System.out.println("                  HOSPITAL REQUEST TRIAGE STATUS REPORT                   ");
-        System.out.println("==========================================================================");
-
-        Map<String, Integer> urgencyRanks = Map.of("STAT", 1, "URGENT", 2, "ROUTINE", 3);
-
-        List<BloodRequest> pendingRequests = requestRepo.findAll().stream()
-                .filter(r -> "PENDING".equalsIgnoreCase(r.getStatus()))
-                .sorted(Comparator.comparingInt((BloodRequest r) -> urgencyRanks.getOrDefault(r.getUrgency().toUpperCase(), 4))
-                        .thenComparing(BloodRequest::getRequestedAt))
-                .toList();
-
-        if (pendingRequests.isEmpty()) {
-            System.out.println("[INFO] No pending hospital requests.");
-            return;
-        }
-
-        System.out.printf("%-10s | %-16s | %-6s | %-10s | %-6s | %-10s%n",
-                "REQ ID", "HOSPITAL", "GROUP", "COMPONENT", "UNITS", "URGENCY");
-        System.out.println("--------------------------------------------------------------------------");
-
-        pendingRequests.stream()
-                .map(r -> String.format("%-10s | %-16s | %-6s | %-10s | %-6d | %-10s",
-                        r.getRequestId(), r.getHospitalName(), r.getBloodGroup(),
-                        r.getComponentType(), r.getUnitsRequired(), r.getUrgency()))
-                .forEach(System.out::println);
-        System.out.println();
-    }
-
-    /**
-     * Report 5: Donor Demographics & Eligibility Analytics
-     * Streams Pipeline: partitioningBy -> summarizingDouble / counting
-     */
-    public void generateDonorEligibilityReport() {
-        System.out.println("\n==========================================================================");
-        System.out.println("                DONOR ELIGIBILITY & DEMOGRAPHICS SUMMARY                  ");
-        System.out.println("==========================================================================");
-
-        List<Donor> donors = donorRepo.findAll();
-        if (donors.isEmpty()) {
-            System.out.println("[INFO] No donors registered.");
-            return;
-        }
-
-        // Partitioning into Eligible vs Ineligible (Cooling Period)
-        Map<Boolean, List<Donor>> partitioned = donors.stream()
-                .collect(Collectors.partitioningBy(Donor::isEligibleToDonate));
-
-        long eligibleCount = partitioned.getOrDefault(true, Collections.emptyList()).size();
-        long coolingCount = partitioned.getOrDefault(false, Collections.emptyList()).size();
-
-        // Statistical summary using double stream
-        DoubleSummaryStatistics ageStats = donors.stream()
-                .collect(Collectors.summarizingDouble(Donor::getAge));
-
-        System.out.println("Eligible to Donate Immediately : " + eligibleCount);
-        System.out.println("Currently in Cooldown Window    : " + coolingCount);
-        System.out.printf("Donor Average Age               : %.1f years (Min: %.0f, Max: %.0f)\n",
-                ageStats.getAverage(), ageStats.getMin(), ageStats.getMax());
-        System.out.println("--------------------------------------------------------------------------\n");
+        System.out.println("Total Active Inventory Units : " + available.size());
+        System.out.println("Open Hospital Requests       : " + openRequests);
+        System.out.println("Total Registered Donors      : " + donorRepo.count() + "\n");
     }
 }

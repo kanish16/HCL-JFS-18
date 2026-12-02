@@ -1,6 +1,7 @@
 package com.bloodbank.bloodbankdonormanagementsystem.model;
 
 import com.bloodbank.bloodbankdonormanagementsystem.BloodBankConstants;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
@@ -9,7 +10,6 @@ import java.util.function.UnaryOperator;
 public class BloodUnit extends BaseEntity {
     private static int unitCounter = 5000;
 
-    // Functional dispatch table replacing if-else ladder for expiry calculation
     private static final Map<String, UnaryOperator<LocalDate>> EXPIRY_CALCULATORS = Map.of(
             "PLATELETS", date -> date.plusDays(BloodBankConstants.SHELF_LIFE_PLATELETS_DAYS),
             "PRBC", date -> date.plusDays(BloodBankConstants.SHELF_LIFE_PRBC_DAYS),
@@ -23,27 +23,25 @@ public class BloodUnit extends BaseEntity {
     private final String componentType;
     private final LocalDate collectionDate;
     private final LocalDate expiryDate;
-    private String status;
+    private UnitStatus status;
 
     public BloodUnit(String donorId, String bloodGroup, String componentType) {
-        this(donorId, bloodGroup, componentType, LocalDate.now());
+        this(donorId, bloodGroup, componentType, LocalDate.now(Clock.systemUTC()));
     }
 
     public BloodUnit(String donorId, String bloodGroup, String componentType, LocalDate collectionDate) {
         super("UNT-" + (++unitCounter));
-
         this.barcode = getId();
         this.donorId = Objects.requireNonNull(donorId, "Donor ID cannot be null");
         this.bloodGroup = Objects.requireNonNull(bloodGroup, "Blood group cannot be null");
         this.componentType = Objects.requireNonNull(componentType, "Component type cannot be null").toUpperCase();
         this.collectionDate = Objects.requireNonNull(collectionDate, "Collection date cannot be null");
 
-        // Evaluated via functional lambda lookup:
         this.expiryDate = EXPIRY_CALCULATORS
                 .getOrDefault(this.componentType, date -> date.plusDays(BloodBankConstants.SHELF_LIFE_WHOLE_BLOOD_DAYS))
                 .apply(collectionDate);
 
-        this.status = "AVAILABLE";
+        this.status = new UnitStatus.Available();
     }
 
     public String getBarcode() { return barcode; }
@@ -52,6 +50,9 @@ public class BloodUnit extends BaseEntity {
     public String getComponentType() { return componentType; }
     public LocalDate getCollectionDate() { return collectionDate; }
     public LocalDate getExpiryDate() { return expiryDate; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = Objects.requireNonNull(status); }
+    public UnitStatus getStatus() { return status; }
+
+    public void setStatus(UnitStatus status) {
+        this.status = Objects.requireNonNull(status, "UnitStatus cannot be null");
+    }
 }
