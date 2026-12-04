@@ -113,4 +113,3 @@ Note: The module-to-service mapping can be refined during detailed design.
 
 **Blood Bank and Donor Management System Using Java Spring Boot and Microservices**
 
-> **Note:** The architecture and technologies above are proposed implementation choices. They are not all explicitly mandated by the original project specification.
