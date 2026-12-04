@@ -1,0 +1,11 @@
+# SQL Business Reports Specification (`reports.sql`)
+
+All 5 analytical reports in `src/main/resources/reports.sql` combine multi-table `JOIN` operations with `GROUP BY` and `HAVING` filters mapped directly to the system's Functional Requirements (`FR2`–`FR9`).
+
+| Report #     | Report Name                          | FR Mapping          | Tables Joined                                                       | `GROUP BY` Keys                                     | `HAVING` Filter                                                      |
+|:-------------|:-------------------------------------|:--------------------|:--------------------------------------------------------------------|:----------------------------------------------------|:---------------------------------------------------------------------|
+| **Report 1** | High-Contribution Repeat Donors      | `FR2`, `FR8`        | `donors` $\bowtie$ `blood_units`                                    | `donor_id`, `full_name`, `blood_group`, `eligible`  | `COUNT(bu.barcode) >= 2`                                             |
+| **Report 2** | Donation Camp Yield & Utilization    | `FR2`, `FR3`        | `donation_camps` $\bowtie$ `blood_units`                            | `camp_id`, `camp_name`, `camp_date`, `target_units` | `COUNT(bu.barcode) >= 2`                                             |
+| **Report 3** | Hospital Dispatch & Fee Billing      | `FR4`, `FR6`        | `blood_requests` $\bowtie$ `unit_issuances` $\bowtie$ `blood_units` | `hospital_name`, `component_type`                   | `SUM(ui.processing_fee) >= 2500.00`                                  |
+| **Report 4** | Unfulfilled Demand vs. Stock Deficit | `FR4`, `FR5`, `FR8` | `blood_requests` $\sqsupset\bowtie$ `blood_units`                   | `blood_group`, `component_type`                     | `SUM(units_required - units_fulfilled) > COUNT(DISTINCT bu.barcode)` |
+| **Report 5** | Staff Dispatch Authorization Audit   | `FR6`, `FR9`        | `app_users` $\bowtie$ `unit_issuances` $\bowtie$ `blood_requests`   | `id`, `username`, `role`                            | `COUNT(ui.issuance_id) >= 3`                                         |
