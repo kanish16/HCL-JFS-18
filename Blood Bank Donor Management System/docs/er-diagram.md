@@ -115,6 +115,21 @@ erDiagram
     }
 
 ```
+## 2. Cardinality & Relationship Matrix
+
+| Parent Entity    | Child Entity        |  Cardinality  | Foreign Key & Rule                                   | Business & NFR Rationale                                                                                                                                                 |
+|:-----------------|:--------------------|:-------------:|:-----------------------------------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `APP_USERS`      | `DONORS`            |  `1 : 0..1`   | `DONORS.user_id` (`UNIQUE`, `NULLABLE`)              | Walk-in donors may be registered by staff before creating a portal login; portal donors link 1-to-1 to their account for IDOR ownership checks (`NFR-03`).               |
+| `APP_USERS`      | `BLOOD_REQUESTS`    |  `1 : 0..*`   | `BLOOD_REQUESTS.requested_by_user_id` (`NOT NULL`)   | A hospital user or staff member can raise zero or many blood requests; ownership is enforced per request (`NFR-01`, `NFR-03`).                                           |
+| `APP_USERS`      | `DONATION_CAMPS`    |  `1 : 0..*`   | `DONATION_CAMPS.organizer_user_id` (`NOT NULL`)      | Staff/Admin users organize multiple donation drives.                                                                                                                     |
+| `APP_USERS`      | `UNIT_ISSUANCES`    |  `1 : 0..*`   | `UNIT_ISSUANCES.issued_by_staff_id` (`NOT NULL`)     | Every physical blood bag dispatch is traceable to the authorizing staff member.                                                                                          |
+| `DONORS`         | `BLOOD_UNITS`       |  `1 : 0..*`   | `BLOOD_UNITS.donor_id` (`NOT NULL`)                  | One donor can donate multiple blood units over time (subject to the 90-day whole-blood cooldown rule).                                                                   |
+| `DONATION_CAMPS` | `BLOOD_UNITS`       | `0..1 : 0..*` | `BLOOD_UNITS.camp_id` (`NULLABLE`)                   | Units collected at a scheduled camp reference `camp_id`; in-house blood bank collections leave `camp_id` null.                                                           |
+| `BLOOD_REQUESTS` | `UNIT_ISSUANCES`    |  `1 : 0..*`   | `UNIT_ISSUANCES.request_id` (`NOT NULL`)             | A multi-unit hospital request (`units_required > 1`) can be fulfilled across multiple unit issuances inside a single `@Transactional` boundary (`NFR-05`).               |
+| `BLOOD_UNITS`    | `UNIT_ISSUANCES`    |  `1 : 0..1`   | `UNIT_ISSUANCES.unit_barcode` (`UNIQUE`, `NOT NULL`) | A physical blood unit bag can be issued at most once (`UNIQUE` constraint + `@Version` optimistic locking prevents double-dispatch under concurrent requests, `NFR-05`). |
+| `BLOOD_REQUESTS` | `NOTIFICATION_LOGS` |  `1 : 0..*`   | `NOTIFICATION_LOGS.request_id` (`NOT NULL`)          | An emergency broadcast spawns parallel `CompletableFuture` notifications for a single request, grouped by `correlation_id` (`NFR-11`).                                   |
+| `DONORS`         | `NOTIFICATION_LOGS` |  `1 : 0..*`   | `NOTIFICATION_LOGS.donor_id` (`NOT NULL`)            | Tracks each alert attempt per donor using masked recipient info (`******xxxx`) without persisting raw PII in operational logs (`NFR-11`).                                |
+
 ## 4. Business-Rule Constraints, Justified Indexes & Reporting View
 
 ### Named Business-Rule Constraints (`schema.sql`)
