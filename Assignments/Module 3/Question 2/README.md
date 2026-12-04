@@ -1,17 +1,17 @@
-Task 2: Feature Branch Development & Fast-Forward Merge
-Objective
+## Task 2: Feature Branch Development & Fast-Forward Merge
+### Objective
 Develop the student search feature using Java Optional on a dedicated feature branch and merge it back into master.
 
-Implementation
+### Implementation
 Created and switched to feature/student-search:
 
-PowerShell
+### PowerShell
 git switch -c feature/student-search
 Implemented src/StudentManagement.java, compiled, and verified output (Student Found: Charan | Marks: 67.0).
 
 Staged, committed, and merged into master:
 
-PowerShell
+### PowerShell
 git add src/StudentManagement.java
 git commit -m "Add student search feature using Optional"
 git switch master
