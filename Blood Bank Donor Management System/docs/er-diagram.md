@@ -113,3 +113,25 @@ erDiagram
         varchar(36) target_entity_id "NOT NULL"
         timestamptz occurred_at_utc "NOT NULL (NFR-06)"
     }
+
+```
+## 4. Business-Rule Constraints, Justified Indexes & Reporting View
+
+### Named Business-Rule Constraints (`schema.sql`)
+- `chk_donor_age_range`: Enforces donor eligibility age `18..65`.
+- `chk_donor_min_weight`: Enforces minimum donor body weight `>= 45.00 kg`.
+- `chk_camp_time_window`: Guarantees `end_time > start_time` on all donation camps.
+- `chk_unit_shelf_life_window`: Ensures `expiry_date >= collection_date` and caps component shelf life at `<= 366` days (FFP max).
+- `chk_request_fulfillment_bounds`: Prevents over-fulfillment (`0 <= units_fulfilled <= units_required`) under concurrent unit issuance (**NFR-05**).
+- `chk_request_due_after_created`: Ensures `required_by_utc >= requested_at_utc` (**NFR-06**).
+- `chk_issuance_fee_non_negative`: Guarantees `processing_fee >= 0.00` on `DECIMAL(12,2)` (**NFR-06**).
+- `chk_notification_status_and_reason` & `chk_notification_masked_pii`: Requires a non-empty `failure_reason` whenever `delivery_status = 'FALLBACK'` and mandates masked phone formatting (`******xxxx`) (**NFR-11**).
+
+### Justified Indexes (`NFR-04`)
+1. **`idx_blood_units_fefo_available` on `blood_units (component_type, blood_group, expiry_date ASC) WHERE status = 'AVAILABLE'`**:
+    - *Rationale:* Eliminates table scans and `ORDER BY expiry_date` sorts for FEFO compatible unit suggestions (`FR5`) and 3-day expiry alerts (`FR7`). Filtering via a partial index on `status = 'AVAILABLE'` excludes historical `ISSUED`/`EXPIRED` rows, keeping the B-tree small and memory-resident at 10k+ rows.
+2. **`idx_blood_requests_open_triage` on `blood_requests (urgency, requested_at_utc ASC, blood_group) WHERE status = 'PENDING'`**:
+    - *Rationale:* Supports real-time triage priority queues (`FR4`, `FR8`) without scanning completed historical requests.
+
+### Reporting View (`NFR-11`)
+- **`vw_fefo_inventory_summary`**: Joins `blood_units`, `donors`, and `donation_camps` to compute live `days_until_expiry` and `expiry_risk_tier` (`EXPIRED`, `CRITICAL_3_DAYS`, `WARNING_7_DAYS`, `HEALTHY`) while excluding raw donor phone PII.

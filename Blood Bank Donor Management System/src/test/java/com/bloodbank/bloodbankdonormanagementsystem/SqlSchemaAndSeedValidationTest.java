@@ -16,7 +16,7 @@ class SqlSchemaAndSeedValidationTest {
     private static final Path SEED_PATH = Path.of("src/main/resources/seed.sql");
 
     @Test
-    void verifySchemaContainsAllCoreTablesAndNfrConstraints() throws Exception {
+    void verifySchemaContainsAllCoreTablesAndBusinessRuleConstraints() throws Exception {
         assertTrue(Files.exists(SCHEMA_PATH), "schema.sql must exist in src/main/resources");
         String schemaSql = Files.readString(SCHEMA_PATH);
 
@@ -29,17 +29,47 @@ class SqlSchemaAndSeedValidationTest {
                     "Missing table definition: " + table);
         }
 
-        // NFR-05: Optimistic locking version columns
+        // Verify named business-rule CHECK constraints (BR-01 through BR-10)
+        List<String> expectedConstraints = List.of(
+                "chk_donor_age_range",
+                "chk_donor_min_weight",
+                "chk_donor_blood_group",
+                "chk_camp_time_window",
+                "chk_unit_shelf_life_window",
+                "chk_request_fulfillment_bounds",
+                "chk_request_due_after_created",
+                "chk_issuance_fee_non_negative",
+                "chk_notification_status_and_reason",
+                "chk_notification_masked_pii"
+        );
+        for (String constraint : expectedConstraints) {
+            assertTrue(schemaSql.contains("CONSTRAINT " + constraint),
+                    "Missing business-rule constraint: " + constraint);
+        }
+
+        // NFR-05 & NFR-06 checks
         assertTrue(schemaSql.contains("version             BIGINT       NOT NULL DEFAULT 0"),
                 "Missing @Version optimistic lock column");
-
-        // NFR-06: BigDecimal DECIMAL(12,2) and UTC TIMESTAMPTZ
         assertTrue(schemaSql.contains("DECIMAL(12,2)"), "Monetary fee must use DECIMAL(12,2)");
         assertTrue(schemaSql.contains("TIMESTAMPTZ"), "Timestamps must use TIMESTAMPTZ (UTC)");
+    }
 
-        // NFR-04: Composite FEFO & triage indexes
-        assertTrue(schemaSql.contains("idx_blood_units_fefo"), "Missing FEFO composite index");
-        assertTrue(schemaSql.contains("idx_blood_requests_triage"), "Missing triage composite index");
+    @Test
+    void verifyJustifiedIndexesAndReportingView() throws Exception {
+        String schemaSql = Files.readString(SCHEMA_PATH);
+
+        // 2 Justified Partial Composite Indexes (NFR-04)
+        assertTrue(schemaSql.contains("CREATE INDEX IF NOT EXISTS idx_blood_units_fefo_available"),
+                "Missing justified FEFO partial index");
+        assertTrue(schemaSql.contains("CREATE INDEX IF NOT EXISTS idx_blood_requests_open_triage"),
+                "Missing justified open triage partial index");
+
+        // 1 Reporting View (NFR-11 privacy-safe)
+        assertTrue(schemaSql.contains("CREATE OR REPLACE VIEW vw_fefo_inventory_summary AS"),
+                "Missing reporting view vw_fefo_inventory_summary");
+        String viewDefinition = schemaSql.substring(schemaSql.indexOf("CREATE OR REPLACE VIEW vw_fefo_inventory_summary"));
+        assertFalse(viewDefinition.toLowerCase().contains("d.phone"),
+                "Reporting view must not expose raw donor phone PII");
     }
 
     @Test
@@ -53,13 +83,10 @@ class SqlSchemaAndSeedValidationTest {
         assertTrue(countSeededPrimaryKeys(seedSql, "'UNT-") >= 20, "blood_units must have >= 20 rows");
         assertTrue(countSeededPrimaryKeys(seedSql, "'REQ-70") >= 20, "blood_requests must have >= 20 rows");
         assertTrue(countSeededPrimaryKeys(seedSql, "'ISS-80") >= 20, "unit_issuances must have >= 20 rows");
-
-        // Idempotency check
         assertTrue(seedSql.contains("ON CONFLICT"), "seed.sql must be idempotent");
     }
 
     private long countSeededPrimaryKeys(String sql, String idPrefix) {
-        // Counts row-start primary key tuples like ('USR-1001',
         Pattern pattern = Pattern.compile("\\(" + Pattern.quote(idPrefix) + "\\d+'");
         Matcher matcher = pattern.matcher(sql);
         long count = 0;
