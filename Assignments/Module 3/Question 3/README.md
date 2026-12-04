@@ -1,29 +1,29 @@
-Task 3: Merge Conflict Creation and Resolution
+## Task 3: Merge Conflict Creation and Resolution
 
-Objective
+### Objective
 Simulate a real-world version control conflict by modifying the same line of a file independently across two branches, and manually resolve the resulting merge conflict.
 
-Implementation
+### Implementation
 Baseline File Setup (master):
 Created ConflictDemo.txt on the master branch with the initial application state (09a8b53):
 
-Plaintext
+### Plaintext
 Student Record Management System
 Application Status: Inactive
 Divergent Branch Changes:
 
 Created and switched to a new feature branch feature/application-active:
 
-PowerShell
+### PowerShell
 git switch -c feature/application-active
 Updated line 2 in ConflictDemo.txt to Application Status: Active and committed (d849441).
 
 Switched back to master, updated line 2 in ConflictDemo.txt to Application Status: Inactive, and committed (eefabe4).
 
-Triggering the Merge Conflict:
+### Triggering the Merge Conflict:
 Attempted to merge feature/application-active into master:
 
-PowerShell
+### PowerShell
 PS D:\StudentRecordApplication> git merge feature/application-active
 Auto-merging ConflictDemo.txt
 CONFLICT (content): Merge conflict in ConflictDemo.txt
@@ -36,15 +36,15 @@ Removed the conflict markers and kept the finalized status line.
 
 Staged the resolved file and completed the merge commit:
 
-PowerShell
+### PowerShell
 git add ConflictDemo.txt
 git commit -m "Resolve application status merge conflict"
 Merge Commit Hash: f78c10d
 
-Verification
+### Verification
 Inspected the commit graph to confirm the two branches diverged and merged cleanly without leftover conflict markers:
 
-PowerShell
+### PowerShell
 PS D:\StudentRecordApplication> git log --oneline --graph --all
 *   f78c10d (HEAD -> master) Resolve application status merge conflict
 |\
