@@ -39,4 +39,25 @@ This document tracks all code, architecture, or design segments generated or ass
     * *Discovered Flaw:* Copilot did not filter out `ISSUED` or `EXPIRED` units in FR7, resulting in already issued units triggering false-positive expiry alerts.
     * *Correction Applied:* Added an explicit predicate `.filter(u -> "AVAILABLE".equalsIgnoreCase(u.getStatus()))` to both FR7 and FR8 pipelines.
 
+
+# AI Usage & Engineering Verification Log — Blood Bank & Donor Management System (JFS-18)
+
+## Governance Policy
+All AI-assisted code generation, refactoring, and SQL query authoring in this repository undergoes mandatory manual and automated verification against:
+1. **Java 21 Compiler & JUnit 5 Test Suites** (`./mvnw clean test package`)
+2. **PostgreSQL 16 DDL/DML Execution & Relational Constraints** (`schema.sql`, `seed.sql`, `reports.sql`, `transactions.sql`)
+3. **Project Non-Functional Requirements (`NFR-01` through `NFR-14`)**
+
+---
+
+## Part 1: AI Java Stream & Modern Java Refactoring Corrections (≥ 2 Logged)
+
+### Correction JS-01: Java 21 Pattern-Matching Switch Fall-Through in Stream Filter Helper (`UnitStatus` & `RequestStatus`)
+* **Context / Feature:** `FR3` (FEFO Expiry Report) & `FR5` (Suggest Compatible Units) stream pipelines (`unitRepo.findAll().stream().filter(u -> u.getStatus().isAvailableForIssue())`).
+* **Initial AI Output:** The AI generated comma-separated record patterns inside `UnitStatus.isAvailableForIssue()` and `RequestStatus.isOpen()`:
+  ```java
+  return switch (this) {
+      case Available a -> true;
+      case Reserved r, Issued i, Expired e, Discarded d -> false;
+  };
 ---

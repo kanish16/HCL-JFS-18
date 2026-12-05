@@ -20,6 +20,7 @@ import com.bloodbank.bloodbankdonormanagementsystem.util.NotificationTemplates;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -32,6 +33,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @SpringBootApplication
+@ConditionalOnProperty(name = "app.cli.enabled", havingValue = "true", matchIfMissing = true)
 public class BloodBankDonorManagementSystemApplication implements CommandLineRunner {
 
 	private static final int EXPIRY_ALERT_DAYS = 3;
