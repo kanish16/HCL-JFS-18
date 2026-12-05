@@ -24,6 +24,7 @@ public class BloodUnit extends BaseEntity {
     private final LocalDate collectionDate;
     private final LocalDate expiryDate;
     private UnitStatus status;
+    private long version;
 
     public BloodUnit(String donorId, String bloodGroup, String componentType) {
         this(donorId, bloodGroup, componentType, LocalDate.now(Clock.systemUTC()));
@@ -42,6 +43,7 @@ public class BloodUnit extends BaseEntity {
                 .apply(collectionDate);
 
         this.status = new UnitStatus.Available();
+        this.version = 0L;
     }
 
     public String getBarcode() { return barcode; }
@@ -51,8 +53,13 @@ public class BloodUnit extends BaseEntity {
     public LocalDate getCollectionDate() { return collectionDate; }
     public LocalDate getExpiryDate() { return expiryDate; }
     public UnitStatus getStatus() { return status; }
+    public long getVersion() { return version; }
 
     public void setStatus(UnitStatus status) {
         this.status = Objects.requireNonNull(status, "UnitStatus cannot be null");
+    }
+
+    public void incrementVersion() {
+        this.version++;
     }
 }

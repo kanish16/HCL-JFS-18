@@ -12,9 +12,11 @@ public class BloodRequest extends BaseEntity {
     private final String bloodGroup;
     private final String componentType;
     private final int unitsRequired;
+    private int unitsFulfilled;
     private final String urgency;
     private final Instant requestedAt;
     private RequestStatus status;
+    private long version;
 
     public BloodRequest(String hospitalName, String bloodGroup, String componentType, int unitsRequired, String urgency) {
         super("REQ-" + (++requestCounter));
@@ -29,9 +31,11 @@ public class BloodRequest extends BaseEntity {
         this.bloodGroup = Objects.requireNonNull(bloodGroup, "Blood group is required").trim().toUpperCase();
         this.componentType = Objects.requireNonNull(componentType, "Component type is required").trim().toUpperCase();
         this.unitsRequired = unitsRequired;
+        this.unitsFulfilled = 0;
         this.urgency = Objects.requireNonNull(urgency, "Urgency is required").trim().toUpperCase();
         this.requestedAt = Instant.now(Clock.systemUTC());
         this.status = new RequestStatus.Pending();
+        this.version = 0L;
     }
 
     public String getRequestId() { return requestId; }
@@ -39,11 +43,24 @@ public class BloodRequest extends BaseEntity {
     public String getBloodGroup() { return bloodGroup; }
     public String getComponentType() { return componentType; }
     public int getUnitsRequired() { return unitsRequired; }
+    public int getUnitsFulfilled() { return unitsFulfilled; }
     public String getUrgency() { return urgency; }
     public Instant getRequestedAt() { return requestedAt; }
     public RequestStatus getStatus() { return status; }
+    public long getVersion() { return version; }
+
+    public void setUnitsFulfilled(int unitsFulfilled) {
+        if (unitsFulfilled < 0 || unitsFulfilled > this.unitsRequired) {
+            throw new IllegalArgumentException("Fulfilled units must be between 0 and " + this.unitsRequired);
+        }
+        this.unitsFulfilled = unitsFulfilled;
+    }
 
     public void setStatus(RequestStatus status) {
         this.status = Objects.requireNonNull(status, "RequestStatus cannot be null");
+    }
+
+    public void incrementVersion() {
+        this.version++;
     }
 }

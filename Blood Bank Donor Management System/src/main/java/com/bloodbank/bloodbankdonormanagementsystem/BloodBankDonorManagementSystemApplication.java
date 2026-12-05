@@ -3,6 +3,7 @@ package com.bloodbank.bloodbankdonormanagementsystem;
 import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorRegistrationRequest;
 import com.bloodbank.bloodbankdonormanagementsystem.dto.NotificationResultDto;
 import com.bloodbank.bloodbankdonormanagementsystem.dto.PartnerStockResultDto;
+import com.bloodbank.bloodbankdonormanagementsystem.dto.UnitIssuanceResultDto;
 import com.bloodbank.bloodbankdonormanagementsystem.exception.BloodBankException;
 import com.bloodbank.bloodbankdonormanagementsystem.exception.DonorIneligibleException;
 import com.bloodbank.bloodbankdonormanagementsystem.exception.IncompatibleBloodUnitException;
@@ -12,6 +13,7 @@ import com.bloodbank.bloodbankdonormanagementsystem.repository.InMemoryRepositor
 import com.bloodbank.bloodbankdonormanagementsystem.service.BloodBankReportingService;
 import com.bloodbank.bloodbankdonormanagementsystem.service.DonorNotificationService;
 import com.bloodbank.bloodbankdonormanagementsystem.service.NetworkAvailabilityService;
+import com.bloodbank.bloodbankdonormanagementsystem.service.UnitIssuanceService;
 import com.bloodbank.bloodbankdonormanagementsystem.strategy.CompatibilityStrategy;
 import com.bloodbank.bloodbankdonormanagementsystem.util.CsvDataLoader;
 import com.bloodbank.bloodbankdonormanagementsystem.util.NotificationTemplates;
@@ -19,6 +21,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -47,6 +50,7 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 	private static DonorNotificationService notificationService;
 	private static NetworkAvailabilityService networkService;
 	private static Scanner scanner;
+	private static UnitIssuanceService issuanceService;
 
 	public static void main(String[] args) {
 		SpringApplication.run(BloodBankDonorManagementSystemApplication.class, args);
@@ -61,6 +65,7 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 		reportingService = new BloodBankReportingService(donorRepository, bloodUnitRepository, bloodRequestRepository);
 		notificationService = new DonorNotificationService(donorRepository);
 		networkService = new NetworkAvailabilityService();
+		issuanceService = new UnitIssuanceService(bloodRequestRepository, bloodUnitRepository);
 
 		boolean running = true;
 		do {
@@ -205,32 +210,16 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 	private static void handleIssueUnits() {
 		System.out.print("Request ID: ");
 		String reqId = scanner.nextLine().trim();
-		BloodRequest request = bloodRequestRepository.findById(reqId)
-				.orElseThrow(() -> new IllegalArgumentException("Request ID '" + reqId + "' not found."));
-
-		if (!request.getStatus().isOpen()) {
-			throw new IllegalArgumentException("Request status is " + request.getStatus().displayLabel());
-		}
-
 		System.out.print("Blood Unit Barcode: ");
 		String barcode = scanner.nextLine().trim();
-		BloodUnit unit = bloodUnitRepository.findById(barcode)
-				.orElseThrow(() -> new IllegalArgumentException("Barcode '" + barcode + "' not found."));
 
-		if (!unit.getStatus().isAvailableForIssue()) {
-			throw new IllegalArgumentException("Unit is " + unit.getStatus().displayLabel());
-		}
+		BigDecimal standardProcessingFee = new BigDecimal("1450.00");
+		UnitIssuanceResultDto receipt = issuanceService.issueUnitAtomically(
+				reqId, barcode, standardProcessingFee, () -> true);
 
-		CompatibilityStrategy strategy = CompatibilityStrategy.getStrategyForComponent(request.getComponentType());
-		if (!strategy.getCompatibleDonorGroups(request.getBloodGroup()).contains(unit.getBloodGroup())) {
-			throw new IncompatibleBloodUnitException(unit.getBloodGroup(), request.getBloodGroup());
-		}
-
-		Instant nowUtc = Instant.now(Clock.systemUTC());
-		unit.setStatus(new UnitStatus.Issued(request.getRequestId(), request.getHospitalName(), nowUtc));
-		request.setStatus(new RequestStatus.Fulfilled(unit.getBarcode(), nowUtc));
-
-		System.out.println("\n[SUCCESS] Dispatched " + unit.getBarcode() + " -> " + request.getStatus().displayLabel() + "\n");
+		System.out.printf("\n[SUCCESS] Atomic Issuance %s | Unit %s -> %s | Fee: INR %s | UTC: %s\n\n",
+				receipt.issuanceId(), receipt.unitBarcode(), receipt.hospitalName(),
+				receipt.processingFee(), receipt.issuedAtUtc());
 	}
 
 	private static void handleEmergencyBroadcast() throws Exception {
