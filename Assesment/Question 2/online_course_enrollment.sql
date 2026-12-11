@@ -1,6 +1,11 @@
+
+
 DROP DATABASE IF EXISTS course_enrollment_db;
 CREATE DATABASE course_enrollment_db;
 USE course_enrollment_db;
+
+
+-- TASK 1: Create Tables with Primary Keys, Foreign Keys, UNIQUE & CHECK
 
 CREATE TABLE Student (
     student_id INT PRIMARY KEY,
@@ -45,6 +50,10 @@ CREATE TABLE Payment (
     CONSTRAINT chk_payment_status CHECK (payment_status IN ('Completed', 'Pending', 'Failed', 'Refunded'))
 );
 
+
+-- TASK 2: Insert Sample Records (12 Students, 6 Courses, 16 Enrollments, 15 Payments)
+
+-- 2A. Insert 12 Students (Note: Students 111 & 112 have no enrollments for Task 6)
 INSERT INTO Student (student_id, student_name, department, email, admission_date) VALUES
 (101, 'Aarav Sharma',    'CSE',  'aarav.sharma@college.edu',    '2024-07-15'),
 (102, 'Priya Nair',      'ECE',  'priya.nair@college.edu',      '2024-07-16'),
@@ -59,6 +68,7 @@ INSERT INTO Student (student_id, student_name, department, email, admission_date
 (111, 'Harishankar V',   'EEE',  'harishankar.v@college.edu',   '2024-07-25'),
 (112, 'Kavya Balaji',    'CSE',  'kavya.balaji@college.edu',    '2024-07-26');
 
+-- 2B. Insert 6 Courses (Covering < 5000, 5000-20000, and > 20000 ranges)
 INSERT INTO Course (course_id, course_name, category, course_fee) VALUES
 (201, 'Java Full Stack Development',   'Software Engineering', 18000.00),
 (202, 'Database Management & SQL',     'Data Systems',          8500.00),
@@ -67,6 +77,7 @@ INSERT INTO Course (course_id, course_name, category, course_fee) VALUES
 (205, 'Git & Linux Essentials',        'Developer Tools',       3500.00),
 (206, 'Spring Boot Microservices',     'Backend Architecture', 12000.00);
 
+-- 2C. Insert 16 Enrollments (Courses 201 and 202 have > 3 enrollments for Task 8)
 INSERT INTO Enrollment (enrollment_id, student_id, course_id, enrollment_date, status) VALUES
 (301, 101, 201, '2026-01-10', 'Active'),
 (302, 101, 202, '2026-01-12', 'Completed'),
@@ -85,6 +96,7 @@ INSERT INTO Enrollment (enrollment_id, student_id, course_id, enrollment_date, s
 (315, 109, 203, '2026-02-14', 'Pending'),
 (316, 110, 204, '2026-02-15', 'Active');
 
+-- 2D. Insert Payment Records (Includes Completed, Pending, Failed, and missing payment for 315)
 INSERT INTO Payment (payment_id, enrollment_id, amount, payment_date, payment_status) VALUES
 (401, 301, 18000.00, '2026-01-10', 'Completed'),
 (402, 302,  8500.00, '2026-01-12', 'Completed'),
@@ -101,16 +113,21 @@ INSERT INTO Payment (payment_id, enrollment_id, amount, payment_date, payment_st
 (413, 313, 18000.00, '2026-02-10', 'Completed'),
 (414, 314,  8500.00, '2026-02-12', 'Pending'),
 (415, 316, 24000.00, '2026-02-15', 'Completed');
+-- Note: Enrollment 315 (Manoj Kumar - Cloud Computing with AWS) has no payment record yet.
+
+-- TASK 3: Retrieve students belonging to a particular department using WHERE
 SELECT student_id, student_name, department, email, admission_date
 FROM Student
 WHERE department = 'CSE'
 ORDER BY student_name;
 
+-- TASK 4: Display courses with fees between ₹5,000 and ₹20,000 using BETWEEN
 SELECT course_id, course_name, category, course_fee
 FROM Course
 WHERE course_fee BETWEEN 5000.00 AND 20000.00
 ORDER BY course_fee ASC;
 
+-- TASK 5: Retrieve students enrolled in multiple courses using INNER JOIN
 SELECT 
     s.student_id,
     s.student_name,
@@ -122,6 +139,7 @@ GROUP BY s.student_id, s.student_name, s.department
 HAVING COUNT(e.enrollment_id) > 1
 ORDER BY total_courses_enrolled DESC, s.student_name ASC;
 
+-- TASK 6: Display all students, including those not enrolled in any course, using LEFT JOIN
 SELECT 
     s.student_id,
     s.student_name,
@@ -133,6 +151,7 @@ LEFT JOIN Enrollment e ON s.student_id = e.student_id
 LEFT JOIN Course c ON e.course_id = c.course_id
 ORDER BY s.student_id;
 
+-- TASK 7: Generate a course-wise enrollment report using GROUP BY and COUNT()
 SELECT 
     c.course_id,
     c.course_name,
@@ -144,6 +163,7 @@ LEFT JOIN Enrollment e ON c.course_id = e.course_id
 GROUP BY c.course_id, c.course_name, c.category, c.course_fee
 ORDER BY total_enrollments DESC;
 
+-- TASK 8: Display courses having more than three enrollments using HAVING
 SELECT 
     c.course_id,
     c.course_name,
@@ -155,12 +175,14 @@ GROUP BY c.course_id, c.course_name, c.category
 HAVING COUNT(e.enrollment_id) > 3
 ORDER BY enrollment_count DESC;
 
+-- TASK 9: Calculate the total revenue collected from successful payments using SUM()
 SELECT 
     COUNT(payment_id) AS successful_transactions,
     SUM(amount) AS total_revenue_collected
 FROM Payment
 WHERE payment_status = 'Completed';
 
+-- TASK 10: Create a VIEW to display student name, course name, enrollment date, and payment status
 CREATE OR REPLACE VIEW vw_student_enrollment_payment AS
 SELECT 
     s.student_id,
@@ -175,13 +197,18 @@ INNER JOIN Student s ON e.student_id = s.student_id
 INNER JOIN Course c ON e.course_id = c.course_id
 LEFT JOIN Payment p ON e.enrollment_id = p.enrollment_id;
 
+-- Query the View to verify output
 SELECT * FROM vw_student_enrollment_payment ORDER BY enrollment_date;
 
+-- TASK 11: Create an INDEX to improve student enrollment search performance
 CREATE INDEX idx_enrollment_student_course_date 
 ON Enrollment (student_id, course_id, enrollment_date);
 
+-- Verify index usage via EXPLAIN
 EXPLAIN SELECT * FROM Enrollment WHERE student_id = 103 AND course_id = 201;
 
+-- TASK 12: Demonstrate a transaction using COMMIT and ROLLBACK
+-- Scenario A: Successful enrollment + payment committed atomically
 START TRANSACTION;
 
 INSERT INTO Enrollment (enrollment_id, student_id, course_id, enrollment_date, status)
@@ -192,15 +219,19 @@ VALUES (416, 317, 8500.00, '2026-03-01', 'Completed');
 
 COMMIT;
 
+-- Scenario B: Simulated payment failure rolled back to preserve atomicity
 START TRANSACTION;
 
 INSERT INTO Enrollment (enrollment_id, student_id, course_id, enrollment_date, status)
 VALUES (318, 112, 201, '2026-03-02', 'Active');
 
+-- Suppose payment gateway fails or amount is invalid; roll back entire transaction
 ROLLBACK;
 
+-- Confirm Enrollment 317 exists while Enrollment 318 was cleanly rolled back
 SELECT * FROM Enrollment WHERE enrollment_id IN (317, 318);
 
+-- TASK 13: Identify students who have enrolled but not completed payment
 SELECT 
     s.student_id,
     s.student_name,
