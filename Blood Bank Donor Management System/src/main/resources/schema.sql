@@ -47,9 +47,9 @@ CREATE TABLE IF NOT EXISTS donors (
     -- Business Rule BR-03: Valid ABO/Rh blood group classification
     CONSTRAINT chk_donor_blood_group
     CHECK (blood_group IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')),
-    -- Business Rule BR-04: Phone number must contain 10 to 15 digits/characters
-    CONSTRAINT chk_donor_phone_length
-    CHECK (LENGTH(TRIM(phone)) BETWEEN 10 AND 15)
+    -- Business Rule BR-04: Phone number must be 10 to 15 numeric digits
+    CONSTRAINT chk_donor_phone_format
+    CHECK (phone ~ '^[0-9]{10,15}$')
     );
 
 -- 3. DONATION_CAMPS (Mobile & Institutional Blood Drives - NFR-06)
@@ -93,9 +93,9 @@ CREATE TABLE IF NOT EXISTS blood_units (
     CHECK (component_type IN ('WHOLE_BLOOD', 'PRBC', 'PLATELETS', 'FFP')),
     CONSTRAINT chk_unit_status_valid
     CHECK (status IN ('AVAILABLE', 'RESERVED', 'ISSUED', 'EXPIRED', 'DISCARDED')),
-    -- Business Rule BR-06: Expiry date must be on or after collection date and within max 365-day FFP shelf life
+    -- Business Rule BR-06: Expiry date must be >= collection_date and <= 365 days (FFP max)
     CONSTRAINT chk_unit_shelf_life_window
-    CHECK (expiry_date >= collection_date AND (expiry_date - collection_date) <= 366)
+    CHECK (expiry_date >= collection_date AND (expiry_date - collection_date) <= 365)
     );
 
 -- 5. BLOOD_REQUESTS (Hospital Triage & Fulfillment Bounds - NFR-03, NFR-04, NFR-05, NFR-06)
@@ -154,14 +154,14 @@ CREATE TABLE IF NOT EXISTS notification_logs (
     failure_reason      VARCHAR(255),
     processed_at_utc    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    -- Business Rule BR-10: Fallback status requires an explicit failure reason; PII must be masked (NFR-11)
+    -- Business Rule BR-10: Fallback requires failure_reason; PII masked as ****** + 4 digits
     CONSTRAINT chk_notification_status_and_reason
     CHECK (
 (delivery_status = 'DELIVERED') OR
 (delivery_status = 'FALLBACK' AND failure_reason IS NOT NULL AND LENGTH(TRIM(failure_reason)) > 0)
     ),
     CONSTRAINT chk_notification_masked_pii
-    CHECK (masked_recipient LIKE '******%')
+    CHECK (masked_recipient ~ '^\*{6}[0-9]{4}$')
     );
 
 -- 8. AUDIT_LOGS (Security & Operational Traceability - NFR-06, NFR-11)
@@ -202,6 +202,12 @@ CREATE INDEX IF NOT EXISTS idx_blood_requests_open_triage
     ON blood_requests (urgency, requested_at_utc ASC, blood_group)
     WHERE status = 'PENDING';
 
+CREATE INDEX IF NOT EXISTS idx_notification_logs_correlation
+    ON notification_logs (correlation_id);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_correlation
+    ON audit_logs (correlation_id, occurred_at_utc);
+
 -- ============================================================================
 -- 1 REPORTING VIEW (FR3 / FR7 / FR8 / NFR-11 Privacy-Safe Inventory View)
 -- ============================================================================
@@ -210,6 +216,8 @@ CREATE INDEX IF NOT EXISTS idx_blood_requests_open_triage
 -- Purpose: Provides real-time FEFO-ordered inventory visibility with remaining
 --          shelf life and expiry risk tiering across blood_units, donors, and
 --          donation_camps while excluding raw donor PII (phone numbers).
+
+-- Privacy-safe FEFO inventory view (excludes donor_id and phone PII)
 CREATE OR REPLACE VIEW vw_fefo_inventory_summary AS
 SELECT
     bu.barcode,
@@ -225,7 +233,6 @@ SELECT
         WHEN (bu.expiry_date - CURRENT_DATE) <= 7 THEN 'WARNING_7_DAYS'
         ELSE 'HEALTHY'
         END AS expiry_risk_tier,
-    d.donor_id,
     d.eligible AS donor_currently_eligible,
     COALESCE(dc.camp_name, 'IN-HOUSE BLOOD BANK') AS collection_source
 FROM blood_units bu

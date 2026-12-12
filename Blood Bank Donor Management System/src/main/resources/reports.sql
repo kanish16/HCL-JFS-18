@@ -11,9 +11,9 @@
 --                   recognition and retention outreach (no raw phone PII).
 -- Tables Joined: donors INNER JOIN blood_units
 -- ----------------------------------------------------------------------------
+-- REPORT 1 [FR2 / FR8]: High-Contribution Eligible Repeat Donors Report (Zero Raw PII)
 SELECT
     d.donor_id,
-    d.full_name,
     d.blood_group,
     d.eligible,
     COUNT(bu.barcode) AS total_units_donated,
@@ -21,9 +21,10 @@ SELECT
 FROM donors d
          INNER JOIN blood_units bu
                     ON d.donor_id = bu.donor_id
+WHERE
+    d.eligible = TRUE
 GROUP BY
     d.donor_id,
-    d.full_name,
     d.blood_group,
     d.eligible
 HAVING
@@ -31,7 +32,6 @@ HAVING
 ORDER BY
     total_units_donated DESC,
     latest_collection_date DESC;
-
 
 -- ----------------------------------------------------------------------------
 -- REPORT 2 [FR2 / FR3]: Donation Camp Collection Yield & Utilization Report
@@ -102,28 +102,48 @@ ORDER BY
 --                   exceed currently available inventory (deficit > 0).
 -- Tables Joined: blood_requests LEFT JOIN blood_units
 -- ----------------------------------------------------------------------------
+-- REPORT 4 [FR4 / FR5 / FR8]: Unfulfilled Demand vs. Available Stock Deficit Report (CTE Pre-Aggregated)
+WITH demand_by_type AS (
+    SELECT
+        blood_group,
+        component_type,
+        COUNT(request_id) AS open_request_count,
+        SUM(units_required - units_fulfilled) AS pending_units_needed
+    FROM blood_requests
+    WHERE status = 'PENDING'
+    GROUP BY blood_group, component_type
+),
+     stock_by_type AS (
+         SELECT
+             blood_group,
+             component_type,
+             COUNT(barcode) AS available_units_in_stock
+         FROM blood_units
+         WHERE status = 'AVAILABLE'
+         GROUP BY blood_group, component_type
+     )
 SELECT
-    br.blood_group,
-    br.component_type,
-    COUNT(DISTINCT br.request_id) AS open_request_count,
-    SUM(br.units_required - br.units_fulfilled) AS pending_units_needed,
-    COUNT(DISTINCT bu.barcode) AS available_units_in_stock,
-    (SUM(br.units_required - br.units_fulfilled) - COUNT(DISTINCT bu.barcode)) AS net_unit_deficit
-FROM blood_requests br
-         LEFT JOIN blood_units bu
-                   ON br.blood_group = bu.blood_group
-                       AND br.component_type = bu.component_type
-                       AND bu.status = 'AVAILABLE'
-WHERE
-    br.status = 'PENDING'
+    d.blood_group,
+    d.component_type,
+    d.open_request_count,
+    d.pending_units_needed,
+    COALESCE(s.available_units_in_stock, 0) AS available_units_in_stock,
+    (d.pending_units_needed - COALESCE(s.available_units_in_stock, 0)) AS net_unit_deficit
+FROM demand_by_type d
+         LEFT JOIN stock_by_type s
+                   ON d.blood_group = s.blood_group
+                       AND d.component_type = s.component_type
 GROUP BY
-    br.blood_group,
-    br.component_type
+    d.blood_group,
+    d.component_type,
+    d.open_request_count,
+    d.pending_units_needed,
+    s.available_units_in_stock
 HAVING
-    SUM(br.units_required - br.units_fulfilled) > COUNT(DISTINCT bu.barcode)
+    d.pending_units_needed > COALESCE(s.available_units_in_stock, 0)
 ORDER BY
     net_unit_deficit DESC,
-    open_request_count DESC;
+    d.open_request_count DESC;
 
 
 -- ----------------------------------------------------------------------------

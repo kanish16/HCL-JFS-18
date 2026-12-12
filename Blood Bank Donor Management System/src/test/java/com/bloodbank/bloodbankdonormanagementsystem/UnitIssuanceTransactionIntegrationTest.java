@@ -10,7 +10,7 @@ import com.bloodbank.bloodbankdonormanagementsystem.repository.InMemoryRepositor
 import com.bloodbank.bloodbankdonormanagementsystem.service.UnitIssuanceService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
+import com.bloodbank.bloodbankdonormanagementsystem.exception.IncompatibleBloodUnitException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -129,9 +129,84 @@ class UnitIssuanceTransactionIntegrationTest {
         Path txSqlPath = Path.of("src/main/resources/transactions.sql");
         assertTrue(Files.exists(txSqlPath), "transactions.sql must exist");
         String sql = Files.readString(txSqlPath).toUpperCase();
-        assertTrue(sql.contains("BEGIN;"));
-        assertTrue(sql.contains("COMMIT;"));
-        assertTrue(sql.contains("ROLLBACK;"));
+        assertTrue(sql.contains("DO $$"));
+        assertTrue(sql.contains("BEGIN"));
+        assertTrue(sql.contains("ROW_COUNT"));
+        assertTrue(sql.contains("CHECK_VIOLATION"));
         assertTrue(sql.contains("VERSION = VERSION + 1"));
+    }
+
+    @Test
+    void testRejectsMismatchedComponentTypeWithZeroMutations() {
+        BloodRequest request = new BloodRequest("Apollo", "O-", "PRBC", 1, "STAT");
+        BloodUnit ffpUnit = new BloodUnit("DNR-1005", "O-", "FFP");
+        requestRepo.save(request);
+        unitRepo.save(ffpUnit);
+
+        assertThrows(IncompatibleBloodUnitException.class, () ->
+                issuanceService.issueUnitAtomically(
+                        request.getRequestId(), ffpUnit.getBarcode(), new BigDecimal("1450.00"), () -> true));
+
+        assertInstanceOf(UnitStatus.Available.class, ffpUnit.getStatus());
+        assertEquals(0L, ffpUnit.getVersion());
+        assertInstanceOf(RequestStatus.Pending.class, request.getStatus());
+        assertEquals(0, request.getUnitsFulfilled());
+        assertEquals(0L, request.getVersion());
+        assertEquals(0, issuanceService.getIssuedLedgerCount());
+    }
+
+    @Test
+    void testConcurrentDifferentUnitsSameRequestNoLostUpdate() throws Exception {
+        BloodRequest multiUnitRequest = new BloodRequest("Apollo", "O+", "PRBC", 2, "STAT");
+        BloodUnit unit1 = new BloodUnit("DNR-1001", "O+", "PRBC");
+        BloodUnit unit2 = new BloodUnit("DNR-1006", "O+", "PRBC");
+        requestRepo.save(multiUnitRequest);
+        unitRepo.save(unit1);
+        unitRepo.save(unit2);
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch readyLatch = new CountDownLatch(2);
+        CountDownLatch startGate = new CountDownLatch(1);
+
+        Callable<Boolean> task1 = () -> {
+            readyLatch.countDown();
+            startGate.await();
+            issuanceService.issueUnitAtomically(
+                    multiUnitRequest.getRequestId(), unit1.getBarcode(), new BigDecimal("1450.00"), () -> true);
+            return true;
+        };
+
+        Callable<Boolean> task2 = () -> {
+            readyLatch.countDown();
+            startGate.await();
+            issuanceService.issueUnitAtomically(
+                    multiUnitRequest.getRequestId(), unit2.getBarcode(), new BigDecimal("1450.00"), () -> true);
+            return true;
+        };
+
+        List<Future<Boolean>> futures = List.of(pool.submit(task1), pool.submit(task2));
+        readyLatch.await();
+        startGate.countDown();
+
+        int successes = 0;
+        int conflicts = 0;
+        for (Future<Boolean> f : futures) {
+            try {
+                if (f.get(3, TimeUnit.SECONDS)) {
+                    successes++;
+                }
+            } catch (ExecutionException ex) {
+                conflicts++;
+            }
+        }
+        pool.shutdown();
+
+        // Either 1 succeeds and 1 rolls back cleanly on request version conflict (fulfilled=1, version=1),
+        // or both serialize sequentially (fulfilled=2, version=2). Never a lost update (successes=2 but fulfilled=1).
+        assertEquals(successes, multiUnitRequest.getUnitsFulfilled(),
+                "Fulfilled count must equal exact number of committed transactions (no lost update)");
+        assertEquals(successes, multiUnitRequest.getVersion());
+        assertEquals(successes, issuanceService.getIssuedLedgerCount());
+        assertTrue(successes >= 1 && (successes + conflicts == 2));
     }
 }

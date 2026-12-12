@@ -59,66 +59,74 @@ public class UnitIssuanceService {
         BloodUnit unit = unitRepo.findById(unitBarcode)
                 .orElseThrow(() -> new IllegalArgumentException("Barcode '" + unitBarcode + "' not found."));
 
-        // Capture optimistic lock snapshot versions & pre-transaction state for rollback safety
+        // Capture optimistic version snapshots before entering critical section
         long expectedUnitVersion = unit.getVersion();
         long expectedRequestVersion = request.getVersion();
-        UnitStatus previousUnitStatus = unit.getStatus();
-        RequestStatus previousRequestStatus = request.getStatus();
-        int previousUnitsFulfilled = request.getUnitsFulfilled();
 
         validateIssuancePreconditions(request, unit, processingFee);
 
-        // Acquire per-unit critical section to simulate row-level optimistic version CAS check (NFR-05)
+        // Deterministic dual-lock ordering (unit -> request) prevents deadlock and lost request increments
         synchronized (unit) {
-            if (unit.getVersion() != expectedUnitVersion || !unit.getStatus().isAvailableForIssue()) {
-                log.warn("correlationId={} event=OPTIMISTIC_LOCK_CONFLICT unitBarcode={} expectedVersion={} actualVersion={}",
-                        correlationId, unitBarcode, expectedUnitVersion, unit.getVersion());
-                throw new ConcurrentModificationException(
-                        "Optimistic lock conflict: BloodUnit " + unitBarcode + " was modified by another transaction.");
-            }
-
-            try {
-                Instant nowUtc = Instant.now(clock);
-                BigDecimal normalizedFee = processingFee.setScale(2, RoundingMode.HALF_UP);
-                String issuanceId = "ISS-" + ISSUANCE_SEQ.incrementAndGet();
-
-                // Step 1: Transition BloodUnit to ISSUED & increment @Version
-                unit.setStatus(new UnitStatus.Issued(request.getRequestId(), request.getHospitalName(), nowUtc));
-                unit.incrementVersion();
-                unitRepo.save(unit);
-
-                // Step 2: Increment BloodRequest fulfillment & increment @Version
-                int newFulfilled = previousUnitsFulfilled + 1;
-                request.setUnitsFulfilled(newFulfilled);
-                if (newFulfilled >= request.getUnitsRequired()) {
-                    request.setStatus(new RequestStatus.Fulfilled(unit.getBarcode(), nowUtc));
+            synchronized (request) {
+                if (unit.getVersion() != expectedUnitVersion || !unit.getStatus().isAvailableForIssue()) {
+                    log.warn("correlationId={} event=UNIT_OPTIMISTIC_LOCK_CONFLICT unitBarcode={} expectedVersion={} actualVersion={}",
+                            correlationId, unitBarcode, expectedUnitVersion, unit.getVersion());
+                    throw new ConcurrentModificationException(
+                            "Optimistic lock conflict: BloodUnit " + unitBarcode + " was modified by another transaction.");
                 }
-                request.incrementVersion();
-                requestRepo.save(request);
-
-                // Step 3: Execute downstream billing/audit step (throws on failure to trigger rollback)
-                if (postMutationHook != null && !postMutationHook.getAsBoolean()) {
-                    throw new IllegalStateException("Downstream billing/audit persistence failed.");
+                if (request.getVersion() != expectedRequestVersion || !request.getStatus().isOpen()) {
+                    log.warn("correlationId={} event=REQUEST_OPTIMISTIC_LOCK_CONFLICT requestId={} expectedVersion={} actualVersion={}",
+                            correlationId, requestId, expectedRequestVersion, request.getVersion());
+                    throw new ConcurrentModificationException(
+                            "Optimistic lock conflict: BloodRequest " + requestId + " was modified by another transaction.");
                 }
 
-                UnitIssuanceResultDto result = new UnitIssuanceResultDto(
-                        issuanceId, correlationId, request.getRequestId(), unit.getBarcode(),
-                        request.getHospitalName(), normalizedFee, nowUtc,
-                        unit.getVersion(), request.getVersion()
-                );
-                issuanceLedger.put(unit.getBarcode(), result);
+                UnitStatus previousUnitStatus = unit.getStatus();
+                RequestStatus previousRequestStatus = request.getStatus();
+                int previousUnitsFulfilled = request.getUnitsFulfilled();
 
-                log.info("correlationId={} event=UNIT_ISSUED issuanceId={} requestId={} unitBarcode={} feeUtc={}",
-                        correlationId, issuanceId, request.getRequestId(), unit.getBarcode(), normalizedFee);
-                return result;
+                try {
+                    Instant nowUtc = Instant.now(clock);
+                    BigDecimal normalizedFee = processingFee.setScale(2, RoundingMode.HALF_UP);
+                    String issuanceId = "ISS-" + ISSUANCE_SEQ.incrementAndGet();
 
-            } catch (RuntimeException ex) {
-                // Compensating rollback for in-memory repository state (mirrors DB @Transactional rollback)
-                rollbackInMemoryState(unit, previousUnitStatus, expectedUnitVersion,
-                        request, previousRequestStatus, previousUnitsFulfilled, expectedRequestVersion);
-                log.error("correlationId={} event=TRANSACTION_ROLLED_BACK requestId={} unitBarcode={} reason={}",
-                        correlationId, requestId, unitBarcode, ex.getMessage());
-                throw ex;
+                    // Step 1: Transition BloodUnit to ISSUED & increment version
+                    unit.setStatus(new UnitStatus.Issued(request.getRequestId(), request.getHospitalName(), nowUtc));
+                    unit.incrementVersion();
+                    unitRepo.save(unit);
+
+                    // Step 2: Increment BloodRequest fulfillment & increment version
+                    int newFulfilled = previousUnitsFulfilled + 1;
+                    request.setUnitsFulfilled(newFulfilled);
+                    if (newFulfilled >= request.getUnitsRequired()) {
+                        request.setStatus(new RequestStatus.Fulfilled(unit.getBarcode(), nowUtc));
+                    }
+                    request.incrementVersion();
+                    requestRepo.save(request);
+
+                    // Step 3: Execute downstream billing/audit step
+                    if (postMutationHook != null && !postMutationHook.getAsBoolean()) {
+                        throw new IllegalStateException("Downstream billing/audit persistence failed.");
+                    }
+
+                    UnitIssuanceResultDto result = new UnitIssuanceResultDto(
+                            issuanceId, correlationId, request.getRequestId(), unit.getBarcode(),
+                            request.getHospitalName(), normalizedFee, nowUtc,
+                            unit.getVersion(), request.getVersion()
+                    );
+                    issuanceLedger.put(unit.getBarcode(), result);
+
+                    log.info("correlationId={} event=UNIT_ISSUED issuanceId={} requestId={} unitBarcode={} feeUtc={}",
+                            correlationId, issuanceId, request.getRequestId(), unit.getBarcode(), normalizedFee);
+                    return result;
+
+                } catch (RuntimeException ex) {
+                    rollbackInMemoryState(unit, previousUnitStatus, expectedUnitVersion,
+                            request, previousRequestStatus, previousUnitsFulfilled, expectedRequestVersion);
+                    log.error("correlationId={} event=TRANSACTION_ROLLED_BACK requestId={} unitBarcode={} reason={}",
+                            correlationId, requestId, unitBarcode, ex.getMessage());
+                    throw ex;
+                }
             }
         }
     }
@@ -137,6 +145,11 @@ public class UnitIssuanceService {
         if (issuanceLedger.containsKey(unit.getBarcode())) {
             throw new IllegalStateException("Duplicate issuance blocked for barcode: " + unit.getBarcode());
         }
+        if (!request.getComponentType().equalsIgnoreCase(unit.getComponentType())) {
+            throw new IncompatibleBloodUnitException(
+                    "Component mismatch: unit is " + unit.getComponentType()
+                            + " but request requires " + request.getComponentType());
+        }
         CompatibilityStrategy strategy = CompatibilityStrategy.getStrategyForComponent(request.getComponentType());
         if (!strategy.getCompatibleDonorGroups(request.getBloodGroup()).contains(unit.getBloodGroup())) {
             throw new IncompatibleBloodUnitException(unit.getBloodGroup(), request.getBloodGroup());
@@ -147,33 +160,13 @@ public class UnitIssuanceService {
             BloodUnit unit, UnitStatus prevUnitStatus, long prevUnitVersion,
             BloodRequest request, RequestStatus prevReqStatus, int prevFulfilled, long prevReqVersion) {
         unit.setStatus(prevUnitStatus);
-        while (unit.getVersion() > prevUnitVersion) {
-            // Restore exact pre-transaction version snapshot
-            resetUnitVersion(unit, prevUnitVersion);
-            break;
-        }
+        unit.setVersion(prevUnitVersion);
         unitRepo.save(unit);
 
         request.setStatus(prevReqStatus);
         request.setUnitsFulfilled(prevFulfilled);
-        resetRequestVersion(request, prevReqVersion);
+        request.setVersion(prevReqVersion);
         requestRepo.save(request);
-    }
-
-    private void resetUnitVersion(BloodUnit unit, long targetVersion) {
-        try {
-            var field = BloodUnit.class.getDeclaredField("version");
-            field.setAccessible(true);
-            field.setLong(unit, targetVersion);
-        } catch (ReflectiveOperationException ignored) {}
-    }
-
-    private void resetRequestVersion(BloodRequest request, long targetVersion) {
-        try {
-            var field = BloodRequest.class.getDeclaredField("version");
-            field.setAccessible(true);
-            field.setLong(request, targetVersion);
-        } catch (ReflectiveOperationException ignored) {}
     }
 
     public int getIssuedLedgerCount() {

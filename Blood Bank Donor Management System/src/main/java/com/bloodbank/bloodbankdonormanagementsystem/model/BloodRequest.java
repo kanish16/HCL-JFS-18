@@ -63,4 +63,11 @@ public class BloodRequest extends BaseEntity {
     public void incrementVersion() {
         this.version++;
     }
+
+    public void setVersion(long version) {
+        if (version < 0) {
+            throw new IllegalArgumentException("Version cannot be negative");
+        }
+        this.version = version;
+    }
 }
