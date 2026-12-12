@@ -1,19 +1,12 @@
 package com.bloodbank.bloodbankdonormanagementsystem;
 
-import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorRegistrationRequest;
-import com.bloodbank.bloodbankdonormanagementsystem.dto.NotificationResultDto;
-import com.bloodbank.bloodbankdonormanagementsystem.dto.PartnerStockResultDto;
-import com.bloodbank.bloodbankdonormanagementsystem.dto.UnitIssuanceResultDto;
+import com.bloodbank.bloodbankdonormanagementsystem.dto.*;
 import com.bloodbank.bloodbankdonormanagementsystem.exception.BloodBankException;
 import com.bloodbank.bloodbankdonormanagementsystem.exception.DonorIneligibleException;
 import com.bloodbank.bloodbankdonormanagementsystem.exception.IncompatibleBloodUnitException;
 import com.bloodbank.bloodbankdonormanagementsystem.model.*;
 import com.bloodbank.bloodbankdonormanagementsystem.repository.CrudRepository;
-import com.bloodbank.bloodbankdonormanagementsystem.repository.InMemoryRepository;
-import com.bloodbank.bloodbankdonormanagementsystem.service.BloodBankReportingService;
-import com.bloodbank.bloodbankdonormanagementsystem.service.DonorNotificationService;
-import com.bloodbank.bloodbankdonormanagementsystem.service.NetworkAvailabilityService;
-import com.bloodbank.bloodbankdonormanagementsystem.service.UnitIssuanceService;
+import com.bloodbank.bloodbankdonormanagementsystem.service.*;
 import com.bloodbank.bloodbankdonormanagementsystem.strategy.CompatibilityStrategy;
 import com.bloodbank.bloodbankdonormanagementsystem.util.CsvDataLoader;
 import com.bloodbank.bloodbankdonormanagementsystem.util.NotificationTemplates;
@@ -21,6 +14,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -33,20 +27,29 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @SpringBootApplication
-@ConditionalOnProperty(name = "app.cli.enabled", havingValue = "true", matchIfMissing = true)
-public class BloodBankDonorManagementSystemApplication implements CommandLineRunner {
+public class BloodBankDonorManagementSystemApplication {
 
 	private static final int EXPIRY_ALERT_DAYS = 3;
 	private static final int ASYNC_TIMEOUT_SECONDS = 5;
 
-	private static final CrudRepository<Donor, String> donorRepository =
-			new InMemoryRepository<>(Donor::getDonorId);
-	private static final CrudRepository<BloodUnit, String> bloodUnitRepository =
-			new InMemoryRepository<>(BloodUnit::getBarcode);
-	private static final CrudRepository<BloodRequest, String> bloodRequestRepository =
-			new InMemoryRepository<>(BloodRequest::getRequestId);
-	private static final CrudRepository<DonationCamp, String> donationCampRepository =
-			new InMemoryRepository<>(DonationCamp::getCampId);
+	private final CrudRepository<Donor, String> donorRepository;
+	private final CrudRepository<BloodUnit, String> bloodUnitRepository;
+	private final CrudRepository<BloodRequest, String> bloodRequestRepository;
+	private final CrudRepository<DonationCamp, String> donationCampRepository;
+	private final DonorManagementService donorManagementService;
+
+	public BloodBankDonorManagementSystemApplication(
+			CrudRepository<Donor, String> donorRepository,
+			CrudRepository<BloodUnit, String> bloodUnitRepository,
+			CrudRepository<BloodRequest, String> bloodRequestRepository,
+			CrudRepository<DonationCamp, String> donationCampRepository,
+			DonorManagementService donorManagementService) {
+		this.donorRepository = donorRepository;
+		this.bloodUnitRepository = bloodUnitRepository;
+		this.bloodRequestRepository = bloodRequestRepository;
+		this.donationCampRepository = donationCampRepository;
+		this.donorManagementService = donorManagementService;
+	}
 
 	private static BloodBankReportingService reportingService;
 	private static DonorNotificationService notificationService;
@@ -58,8 +61,13 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 		SpringApplication.run(BloodBankDonorManagementSystemApplication.class, args);
 	}
 
-	@Override
-	public void run(String... args) {
+	@Bean
+	@ConditionalOnProperty(name = "app.cli.enabled", havingValue = "true", matchIfMissing = true)
+	public CommandLineRunner cliRunner() {
+		return args -> runCliMenu();
+	}
+
+	public void runCliMenu(String... args) {
 		scanner = new Scanner(System.in);
 		CsvDataLoader.loadDonorsFromCsv("data/donors.csv", donorRepository);
 		CsvDataLoader.loadBloodUnitsFromCsv("data/blood_units.csv", bloodUnitRepository);
@@ -117,21 +125,21 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 	private static void printMenu() {
 		System.out.println("""
                 -----------------------------------------------------------------
-                1.  [FR1]  Register Donor & View Eligibility Date
-                2.  [FR2]  Record Donation & Create Blood Unit
-                3.  [FR3]  Compute Unit Expiry by Component Type (FEFO)
-                4.  [FR4]  Raise Hospital Blood Request
-                5.  [FR5]  Suggest Compatible Units (Lambda Strategy)
-                6.  [FR6]  Issue Units Against Request (Sealed State)
-                7.  [FR7]  View Expiry Alerts (Expiring in 3 Days)
-                8.  [FR8]  View Stock Dashboard by Blood Group
-                9.  [FR9]  Emergency Async Donor Broadcast (CompletableFuture)
-                10. [FR10] Parallel Regional Network Stock Check
-                0.  Exit
+1.  [FR1]  Register Donor & View Eligibility Date
+2.  [FR2]  Record Donation & Create Blood Unit
+3.  [FR3]  Compute Unit Expiry by Component Type (FEFO)
+4.  [FR4]  Raise Hospital Blood Request
+5.  [FR5]  Suggest Compatible Units (Lambda Strategy)
+6.  [FR6]  Issue Units Against Request (Sealed State)
+7.  [FR7]  View Expiry Alerts (Expiring in 3 Days)
+8.  [FR8]  View Stock Dashboard by Blood Group
+9.  [FR9]  Emergency Async Donor Broadcast (CompletableFuture)
+10. [FR10] Parallel Regional Network Stock Check
+0.  Exit
                 -----------------------------------------------------------------""");
 	}
 
-	private static void handleRegisterDonor() {
+	private void handleRegisterDonor() {
 		System.out.print("Full Name: ");
 		String name = scanner.nextLine();
 		System.out.print("Age (18-65): ");
@@ -144,14 +152,14 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 		String phone = scanner.nextLine();
 
 		DonorRegistrationRequest dto = new DonorRegistrationRequest(name, age, weight, bloodGroup, phone);
-		Donor donor = new Donor(dto.fullName(), dto.age(), dto.weightKg(), dto.bloodGroup(), dto.phone());
-		donor.validateEligibilityForDonation();
-		donorRepository.save(donor);
+		DonorEligibilityDto registered = donorManagementService.registerDonor(dto);
 
-		System.out.println("\n[SUCCESS] Donor Registered: " + donor.getDonorId() + "\n");
+		System.out.printf("\n[SUCCESS] Donor Registered: %s | Blood: %s | Phone: %s | Next Eligible: %s [%s]\n\n",
+				registered.donorId(), registered.bloodGroup(), registered.maskedPhone(),
+				registered.nextEligibleDate(), registered.persistenceMode());
 	}
 
-	private static void handleRecordDonation() {
+	private void handleRecordDonation() {
 		System.out.print("Donor ID: ");
 		String donorId = scanner.nextLine().trim();
 		Donor donor = donorRepository.findById(donorId)
@@ -168,7 +176,7 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 		System.out.println("\n[SUCCESS] Unit Bagged: " + unit.getBarcode() + " | Expiry: " + unit.getExpiryDate() + "\n");
 	}
 
-	private static void handleRaiseHospitalRequest() {
+	private void handleRaiseHospitalRequest() {
 		System.out.print("Hospital Name: ");
 		String hospital = scanner.nextLine().trim();
 		System.out.print("Required Blood Group: ");
@@ -185,7 +193,7 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 		System.out.println("\n[SUCCESS] Request Created: " + request.getRequestId() + "\n");
 	}
 
-	private static void handleSuggestCompatibleUnits() {
+	private void handleSuggestCompatibleUnits() {
 		System.out.print("Request ID: ");
 		String reqId = scanner.nextLine().trim();
 		BloodRequest req = bloodRequestRepository.findById(reqId)
@@ -209,7 +217,7 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 				u.getBarcode(), u.getBloodGroup(), u.getExpiryDate()));
 	}
 
-	private static void handleIssueUnits() {
+	private void handleIssueUnits() {
 		System.out.print("Request ID: ");
 		String reqId = scanner.nextLine().trim();
 		System.out.print("Blood Unit Barcode: ");
@@ -224,7 +232,7 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 				receipt.processingFee(), receipt.issuedAtUtc());
 	}
 
-	private static void handleEmergencyBroadcast() throws Exception {
+	private void handleEmergencyBroadcast() throws Exception {
 		System.out.print("Target Hospital Request ID: ");
 		String reqId = scanner.nextLine().trim();
 		BloodRequest request = bloodRequestRepository.findById(reqId)
@@ -248,7 +256,7 @@ public class BloodBankDonorManagementSystemApplication implements CommandLineRun
 		System.out.println();
 	}
 
-	private static void handleNetworkStockCheck() throws Exception {
+	private void handleNetworkStockCheck() throws Exception {
 		System.out.print("Required Blood Group: ");
 		String bloodGroup = scanner.nextLine().trim().toUpperCase();
 		System.out.print("Component Type: ");
