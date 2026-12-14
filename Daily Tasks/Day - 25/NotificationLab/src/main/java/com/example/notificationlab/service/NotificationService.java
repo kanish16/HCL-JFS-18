@@ -14,8 +14,7 @@ public class NotificationService {
     // Constructor injection only
     public NotificationService(
             NotificationSender primarySender,
-            @Qualifier("smsNotificationSender")
-            NotificationSender smsSender) {
+            @Qualifier("SmsNotificationSender") NotificationSender smsSender) {
 
         this.primarySender = primarySender;
         this.smsSender = smsSender;

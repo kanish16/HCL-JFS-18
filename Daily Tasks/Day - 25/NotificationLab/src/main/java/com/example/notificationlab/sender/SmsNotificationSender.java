@@ -3,9 +3,11 @@ package com.example.notificationlab.sender;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
-@Component("smsNotificationSender")
+
+@Component("SmsNotificationSender")
 public class SmsNotificationSender implements NotificationSender {
 
     public SmsNotificationSender() {

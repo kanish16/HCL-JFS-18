@@ -6,8 +6,8 @@ import jakarta.annotation.PreDestroy;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
-@Component
 @Primary
+@Component
 public class EmailNotificationSender implements NotificationSender {
 
     public EmailNotificationSender() {

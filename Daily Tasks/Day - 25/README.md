@@ -1,155 +1,245 @@
 # Day 25 – Spring Core Concepts: Notification Lab
 
-## 📌 Objective
+## 1. Objective
 
-The objective of this task is to understand and implement fundamental Spring Core concepts using a Spring Boot application.
+The objective of this task is to understand the basic concepts of Spring Core, including:
 
-This project demonstrates how Spring manages objects (beans), injects dependencies, controls bean selection, manages bean lifecycle, and handles different bean scopes.
+- Dependency Injection (DI)
+- Spring Beans and `@Component`
+- Constructor Injection
+- `@Primary` and `@Qualifier`
+- Bean Lifecycle
+- Singleton and Prototype Scopes
 
-## 🛠️ Technologies Used
+The task demonstrates how Spring creates, manages, and injects objects automatically.
+
+## 2. Technologies Used
 
 - Java 21
 - Spring Boot 4.2.0
 - Maven
-- Spring Core
 - IntelliJ IDEA
 
-## 📂 Project Structure
+## 3. Project Structure
 
 ```text
 NotificationLab/
-│
 ├── pom.xml
-│
 └── src/
     └── main/
         ├── java/
         │   └── com/example/notificationlab/
-        │       │
         │       ├── NotificationLabApplication.java
-        │       │
         │       ├── sender/
         │       │   ├── NotificationSender.java
         │       │   ├── EmailNotificationSender.java
         │       │   └── SmsNotificationSender.java
-        │       │
         │       ├── service/
         │       │   └── NotificationService.java
-        │       │
         │       ├── scope/
         │       │   ├── SingletonBean.java
         │       │   └── PrototypeBean.java
-        │       │
         │       └── runner/
         │           └── NotificationLabRunner.java
-        │
         └── resources/
             └── application.properties
 ```
 
-## 📚 Concepts Implemented
+## 4. Concepts Learned
 
-### 1. Dependency Injection
+### 4.1 What is `@Component`?
 
-Implemented constructor-based dependency injection to supply notification sender objects to `NotificationService`.
+`@Component` tells Spring to create and manage an object of that class.
 
-Spring automatically creates and injects the required dependencies instead of manually creating objects using the `new` keyword.
+Example:
 
-### 2. Interface and Multiple Implementations
-
-Created a common `NotificationSender` interface with two implementations:
-
-- `EmailNotificationSender` – Sends email notifications.
-- `SmsNotificationSender` – Sends SMS notifications.
-
-Both classes implement the `sendNotification()` method.
-
-### 3. @Primary Annotation
-
-Used `@Primary` on `EmailNotificationSender`.
-
-When multiple implementations of the same interface are available, Spring selects the primary implementation by default.
-
-### 4. @Qualifier Annotation
-
-Used `@Qualifier("smsNotificationSender")` to explicitly inject the SMS implementation.
-
-This demonstrates how to select a particular bean when multiple implementations are available.
-
-### 5. Bean Lifecycle
-
-Implemented the following lifecycle annotations:
-
-| Annotation       | Purpose                            |
-|------------------|------------------------------------|
-| `@PostConstruct` | Executes after bean initialization |
-| `@PreDestroy`    | Executes during bean destruction   |
-
-Constructor, initialization, and destruction messages are printed to observe the Spring bean lifecycle.
-
-### 6. Singleton Scope
-
-Implemented `SingletonBean` using the default Spring singleton scope.
-
-Two references to the same bean were compared using `System.identityHashCode()` and the `==` operator.
-
-**Result:** Both references point to the same object.
-
-### 7. Prototype Scope
-
-Implemented `PrototypeBean` using `@Scope("prototype")`.
-
-Used Spring's `ObjectProvider<PrototypeBean>` to request two separate instances.
-
-**Result:** Each request returns a new object.
-
-Note: Spring does not automatically invoke destruction callbacks such as `@PreDestroy` for prototype-scoped beans.
-
-## ⚙️ Implementation Workflow
-
-1. Created a Spring Boot Maven project.
-2. Created the `NotificationSender` interface.
-3. Implemented Email and SMS notification classes.
-4. Registered the implementations as Spring-managed components.
-5. Used `@Primary` and `@Qualifier` for bean selection.
-6. Created `NotificationService` using constructor injection.
-7. Implemented singleton and prototype scoped beans.
-8. Used `ObjectProvider` to retrieve prototype instances.
-9. Created `NotificationLabRunner` using `CommandLineRunner` to execute all demonstrations.
-10. Ran the application and verified the console output.
-
-## ▶️ How to Run the Project
-
-### Prerequisites
-
-- JDK 21 or later compatible with the project.
-- Maven 3.9 or later.
-
-### Step 1: Clone the repository
-
-```bash
-git clone <your-repository-url>
+```java
+@Component
+public class EmailNotificationSender {
+}
 ```
 
-### Step 2: Navigate to the project directory
+Spring automatically creates and manages the object.
 
-```bash
-cd NotificationLab
+### 4.2 What is a Spring Bean?
+
+A Bean is an object that is created and managed by the Spring container.
+
+For example, when we use `@Component` on a class, Spring registers its object as a Bean.
+
+### 4.3 What is Dependency Injection (DI)?
+
+Dependency Injection means Spring automatically provides the required objects to a class.
+
+Instead of manually creating objects using `new`, Spring injects the required Beans.
+
+Example:
+
+```java
+public NotificationService(NotificationSender sender) {
+    this.sender = sender;
+}
 ```
 
-### Step 3: Compile the project
+Here, Spring provides the required `NotificationSender` object through the constructor.
+
+### 4.4 What is `@Primary`?
+
+`@Primary` tells Spring which Bean should be selected by default when multiple Beans of the same type are available.
+
+Example:
+
+```java
+@Primary
+@Component
+public class EmailNotificationSender implements NotificationSender {
+}
+```
+
+If multiple `NotificationSender` implementations exist, Spring selects Email by default when no explicit qualifier is provided.
+
+**Remember:** `@Primary` does not decide which notification executes first. It only decides which Bean Spring injects by default.
+
+### 4.5 What is `@Qualifier`?
+
+`@Qualifier` is used to select a specific Bean for dependency injection.
+
+Example:
+
+```java
+public NotificationService(
+        @Qualifier("emailNotificationSender")
+        NotificationSender sender) {
+    this.sender = sender;
+}
+```
+
+Here, Spring specifically injects the Email Bean.
+
+**Remember:** `@Qualifier` selects a Bean, not a method.
+
+### 4.6 Difference Between `@Primary` and `@Qualifier`
+
+| `@Primary`                                 | `@Qualifier`                                             |
+|--------------------------------------------|----------------------------------------------------------|
+| Selects the default Bean.                  | Selects a specific Bean.                                 |
+| Used when multiple matching Beans exist.   | Used to identify the required Bean.                      |
+| Works when no explicit qualifier is given. | Takes priority over `@Primary` for that injection point. |
+
+### 4.7 Constructor Injection
+
+Constructor Injection means providing required dependencies through a class constructor.
+
+In this project, constructor injection is used instead of manually creating objects.
+
+Benefits:
+- Makes dependencies clear.
+- Supports easier testing.
+- Helps avoid unnecessary object creation.
+
+### 4.8 Bean Lifecycle
+
+Spring manages the lifecycle of Beans.
+
+Two important lifecycle annotations:
+
+- `@PostConstruct` – Executes after the Bean is initialized.
+- `@PreDestroy` – Executes before a managed Bean is destroyed.
+
+Example:
+
+```java
+@PostConstruct
+public void init() {
+    System.out.println("Bean initialized");
+}
+
+@PreDestroy
+public void destroy() {
+    System.out.println("Bean destroyed");
+}
+```
+
+### 4.9 Singleton Scope
+
+Singleton is the default Spring Bean scope.
+
+Only one Bean instance is created per Spring container.
+
+In this task, the same `SingletonBean` object is accessed twice, and both references point to the same object.
+
+### 4.10 Prototype Scope
+
+Prototype scope creates a new Bean instance every time the Bean is requested from Spring.
+
+In this task, two `PrototypeBean` objects are requested, and their object references are different.
+
+**Important:** Spring does not automatically call `@PreDestroy` on prototype-scoped Beans. Their cleanup is the responsibility of the application.
+
+## 5. Implementation
+
+### Step 1: Create the NotificationSender Interface
+
+Created a common interface with a `sendNotification()` method.
+
+Both Email and SMS classes implement this interface.
+
+### Step 2: Create Email and SMS Implementations
+
+Created two implementations:
+
+- `EmailNotificationSender`
+- `SmsNotificationSender`
+
+Both classes use `@Component` so Spring can manage their objects.
+
+### Step 3: Configure `@Primary` and `@Qualifier`
+
+Used `@Primary` to specify the default notification sender.
+
+Used `@Qualifier` to explicitly select a particular implementation.
+
+Also experimented by switching `@Primary` from Email to SMS to understand how Spring selects Beans.
+
+### Step 4: Create NotificationService
+
+Used constructor injection to receive the notification sender objects.
+
+The service sends:
+- A registration success message through Email.
+- An OTP message through SMS.
+
+### Step 5: Implement Bean Lifecycle
+
+Added `@PostConstruct` and `@PreDestroy` methods to observe Bean initialization and destruction.
+
+### Step 6: Test Singleton and Prototype Scopes
+
+Used `System.identityHashCode()` to compare object identities.
+
+Used `ObjectProvider<PrototypeBean>` to request separate prototype instances.
+
+## 6. How to Run the Project
+
+Open the terminal in the project root directory.
+
+Run:
 
 ```bash
 mvn clean compile
 ```
 
-### Step 4: Run the application
+Then start the application:
 
 ```bash
 mvn spring-boot:run
 ```
 
-## 🖥️ Output
+To stop the application, press `Ctrl + C`.
+
+## 7. Expected Output
+
+The application demonstrates:
 
 ```text
 ========== NOTIFICATION LAB ==========
@@ -161,53 +251,54 @@ EMAIL SENT: Your registration was successful.
 SMS SENT: Your OTP is 123456.
 
 ========== SINGLETON SCOPE ==========
-Singleton Object 1: 215632153
-Singleton Object 2: 215632153
+
+Singleton Object 1: Same Identity
+Singleton Object 2: Same Identity
 Same Singleton Object: true
 
 ========== PROTOTYPE SCOPE ==========
-PrototypeBean constructor called
-PrototypeBean initialized
-PrototypeBean constructor called
-PrototypeBean initialized
-Prototype Object 1: 54134077
-Prototype Object 2: 346377974
+
+Prototype Object 1: Different Identity
+Prototype Object 2: Different Identity
 Same Prototype Object: false
 
 ========== LAB COMPLETED ==========
 ```
 
-*Note: Identity hash codes may differ between executions. The important result is that singleton references are identical and prototype references are different.*
+*Note: Actual identity hash codes will be different each time the application runs.*
 
-## 📊 Task Verification
+## 8. Verification
 
-| Requirement                   | Implementation                 | Status     |
-|-------------------------------|--------------------------------|------------|
-| NotificationSender interface  | Common notification contract   | Completed  |
-| Email implementation          | EmailNotificationSender        | Completed  |
-| SMS implementation            | SmsNotificationSender          | Completed  |
-| Constructor injection         | NotificationService            | Completed  |
-| @Primary                      | Email implementation           | Completed  |
-| @Qualifier                    | SMS implementation             | Completed  |
-| Bean lifecycle                | @PostConstruct and @PreDestroy | Completed  |
-| Singleton scope               | SingletonBean                  | Completed  |
-| Prototype scope               | PrototypeBean                  | Completed  |
-| Identity hash code comparison | NotificationLabRunner          | Completed  |
+| Requirement                  | Status     |
+|------------------------------|------------|
+| NotificationSender interface | Completed  |
+| Email implementation         | Completed  |
+| SMS implementation           | Completed  |
+| Constructor Injection        | Completed  |
+| `@Primary`                   | Completed  |
+| `@Qualifier`                 | Completed  |
+| Bean Lifecycle               | Completed  |
+| Singleton Scope              | Completed  |
+| Prototype Scope              | Completed  |
+| Application execution        | Successful |
 
-## 🎯 Learning Outcomes
+## 9. Learning Outcomes
 
 After completing this task, I understood:
 
-- How Spring IoC manages object creation.
-- How Dependency Injection works through constructors.
-- How interfaces support multiple implementations.
-- How `@Primary` and `@Qualifier` control bean selection.
-- How Spring bean lifecycle callbacks work.
-- The difference between singleton and prototype scopes.
-- How `ObjectProvider` retrieves Spring-managed beans.
+1. How Spring creates and manages Beans using `@Component`.
+2. How Dependency Injection works.
+3. How constructor injection provides dependencies.
+4. How `@Primary` selects a default Bean.
+5. How `@Qualifier` selects a specific Bean.
+6. How Spring manages Bean initialization and destruction.
+7. The difference between Singleton and Prototype scopes.
+8. How to verify object identity using `System.identityHashCode()`.
 
-## 📝 Conclusion
+## 10. Conclusion
 
-Successfully completed the Spring Core Notification Lab using Java 21 and Spring Boot.
+Successfully completed the Spring Core Notification Lab using Java and Spring Boot.
 
-The application demonstrates dependency injection, bean selection, bean lifecycle management, and singleton and prototype scopes through a practical notification system.
+This task provided practical knowledge of Dependency Injection, Bean management, Bean lifecycle, and different Bean scopes. I also experimented with `@Primary` and `@Qualifier` to understand how Spring selects the required Bean when multiple implementations are available.
+
+**Build Status:** SUCCESS
