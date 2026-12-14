@@ -1,4 +1,4 @@
-package com.hcl.jfs.fundamentals.config;
+package com.example.fundamentals.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

@@ -1,6 +1,6 @@
-package com.hcl.jfs.fundamentals.controller;
+package com.example.fundamentals.controller;
 
-import com.hcl.jfs.fundamentals.config.AppServiceProperties;
+import com.example.fundamentals.config.AppServiceProperties;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.env.Environment;

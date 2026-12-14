@@ -1,6 +1,6 @@
-package com.hcl.jfs.fundamentals;
+package com.example.fundamentals;
 
-import com.hcl.jfs.fundamentals.config.AppServiceProperties;
+import com.example.fundamentals.config.AppServiceProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

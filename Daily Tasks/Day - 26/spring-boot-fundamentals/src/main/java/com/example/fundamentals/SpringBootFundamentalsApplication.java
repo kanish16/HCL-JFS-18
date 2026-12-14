@@ -1,4 +1,4 @@
-package com.hcl.jfs.fundamentals;
+package com.example.fundamentals;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
