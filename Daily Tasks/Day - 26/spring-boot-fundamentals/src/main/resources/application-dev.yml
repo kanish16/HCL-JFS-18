@@ -1,0 +1,8 @@
+server:
+  port: 8081
+
+app:
+  service:
+    service-name: "JFS18-Core-Service [DEV]"
+    max-retry-attempts: 5
+    feature-analytics-enabled: true

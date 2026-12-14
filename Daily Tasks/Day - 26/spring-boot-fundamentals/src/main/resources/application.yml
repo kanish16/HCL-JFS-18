@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: spring-boot-fundamentals
+  profiles:
+    default: dev
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,env,conditions
+  endpoint:
+    health:
+      show-details: always
+
+app:
+  service:
+    service-name: JFS18-Core-Service
+    max-retry-attempts: 3
+    feature-analytics-enabled: false
