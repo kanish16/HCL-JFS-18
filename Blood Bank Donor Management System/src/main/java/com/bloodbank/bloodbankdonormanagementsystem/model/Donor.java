@@ -81,6 +81,17 @@ public class Donor extends BaseEntity {
         return lastDonationDate.plusDays(BloodBankConstants.WHOLE_BLOOD_COOLDOWN_DAYS);
     }
 
+    public void updateContactAndWeight(double newWeightKg, String newPhone) {
+        if (newWeightKg < 50.0) {
+            throw new IllegalArgumentException("Donor weight must be at least 50.0 kg");
+        }
+        if (newPhone == null || newPhone.isBlank()) {
+            throw new IllegalArgumentException("Phone number is required");
+        }
+        this.weightKg = newWeightKg;
+        this.phone = newPhone.trim();
+    }
+
     public String getDonorId() { return donorId; }
     public String getName() { return name; }
     public void setName(String name) { this.name = Objects.requireNonNull(name, "Name cannot be null"); }
