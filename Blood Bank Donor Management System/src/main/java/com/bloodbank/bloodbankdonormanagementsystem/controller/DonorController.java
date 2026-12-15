@@ -1,9 +1,6 @@
 package com.bloodbank.bloodbankdonormanagementsystem.controller;
 
-import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorEligibilityDetailDto;
-import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorEligibilityDto;
-import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorRegistrationRequest;
-import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorUpdateRequest;
+import com.bloodbank.bloodbankdonormanagementsystem.dto.*;
 import com.bloodbank.bloodbankdonormanagementsystem.service.DonorManagementService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -57,5 +54,23 @@ public class DonorController {
             @PathVariable String donorId,
             @Valid @RequestBody DonorUpdateRequest request) {
         return ResponseEntity.ok(donorManagementService.updateDonor(donorId, request));
+    }
+
+    @GetMapping("/{donorId}/donations")
+    public ResponseEntity<List<DonorDonationDto>> listDonorDonations(@PathVariable String donorId) {
+        return ResponseEntity.ok(donorManagementService.getDonationsForDonor(donorId));
+    }
+
+    @PostMapping("/{donorId}/donations")
+    public ResponseEntity<DonorDonationDto> recordDonorDonation(
+            @PathVariable String donorId,
+            @Valid @RequestBody DonorDonationRequest request) {
+        DonorDonationDto created = donorManagementService.recordDonationForDonor(donorId, request);
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{unitBarcode}")
+                .buildAndExpand(created.unitBarcode())
+                .toUri();
+        return ResponseEntity.created(location).body(created);
     }
 }

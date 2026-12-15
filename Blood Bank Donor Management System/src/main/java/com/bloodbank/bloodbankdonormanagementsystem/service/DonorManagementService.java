@@ -1,10 +1,8 @@
 package com.bloodbank.bloodbankdonormanagementsystem.service;
 
-import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorEligibilityDetailDto;
-import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorEligibilityDto;
-import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorRegistrationRequest;
-import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorUpdateRequest;
+import com.bloodbank.bloodbankdonormanagementsystem.dto.*;
 import com.bloodbank.bloodbankdonormanagementsystem.exception.DonorIneligibleException;
+import com.bloodbank.bloodbankdonormanagementsystem.model.BloodUnit;
 import com.bloodbank.bloodbankdonormanagementsystem.model.Donor;
 import com.bloodbank.bloodbankdonormanagementsystem.repository.CrudRepository;
 import org.slf4j.Logger;
@@ -15,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -27,14 +26,17 @@ public class DonorManagementService {
     private static final int DONATION_COOLDOWN_DAYS = 90;
 
     private final CrudRepository<Donor, String> donorRepository;
+    private final CrudRepository<BloodUnit, String> bloodUnitRepository;
     private final Clock clock;
     private final String persistenceMode;
 
     public DonorManagementService(
             CrudRepository<Donor, String> donorRepository,
+            CrudRepository<BloodUnit, String> bloodUnitRepository,
             Clock clock,
             @Value("${app.persistence.mode:IN_MEMORY}") String persistenceMode) {
         this.donorRepository = Objects.requireNonNull(donorRepository, "donorRepository is required");
+        this.bloodUnitRepository = Objects.requireNonNull(bloodUnitRepository, "bloodUnitRepository is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
         this.persistenceMode = persistenceMode;
     }
@@ -61,9 +63,7 @@ public class DonorManagementService {
     }
 
     public DonorEligibilityDto evaluateDonorEligibility(String donorId) {
-        Donor donor = donorRepository.findById(donorId)
-                .orElseThrow(() -> new NoSuchElementException("Donor ID '" + donorId + "' not found."));
-
+        Donor donor = findRequiredDonor(donorId);
         LocalDate todayUtc = LocalDate.now(clock);
         LocalDate nextEligible = calculateNextEligibleDate(donor, todayUtc);
         boolean eligibleNow = isCurrentlyEligible(donor, todayUtc, nextEligible);
@@ -100,9 +100,7 @@ public class DonorManagementService {
     }
 
     public DonorEligibilityDetailDto getDetailedEligibility(String donorId) {
-        Donor donor = donorRepository.findById(donorId)
-                .orElseThrow(() -> new NoSuchElementException("Donor ID '" + donorId + "' not found."));
-
+        Donor donor = findRequiredDonor(donorId);
         LocalDate todayUtc = LocalDate.now(clock);
         LocalDate nextEligible = calculateNextEligibleDate(donor, todayUtc);
         boolean eligibleNow = isCurrentlyEligible(donor, todayUtc, nextEligible);
@@ -119,9 +117,7 @@ public class DonorManagementService {
     }
 
     public DonorEligibilityDto updateDonor(String donorId, DonorUpdateRequest update) {
-        Donor existing = donorRepository.findById(donorId)
-                .orElseThrow(() -> new NoSuchElementException("Donor ID '" + donorId + "' not found."));
-
+        Donor existing = findRequiredDonor(donorId);
         double updatedWeight = update.weightKg() != null ? update.weightKg() : existing.getWeightKg();
         String updatedPhone = update.phone() != null ? update.phone() : existing.getPhone();
 
@@ -134,6 +130,44 @@ public class DonorManagementService {
 
         log.info("event=DONOR_UPDATED donorId={} mode={}", donorId, persistenceMode);
         return DonorEligibilityDto.fromDonor(existing, eligibleNow, nextEligible, persistenceMode);
+    }
+
+    public List<DonorDonationDto> getDonationsForDonor(String donorId) {
+        findRequiredDonor(donorId);
+        return bloodUnitRepository.findAll().stream()
+                .filter(unit -> donorId.equals(unit.getDonorId()))
+                .sorted(Comparator.comparing(BloodUnit::getCollectionDate).reversed())
+                .map(DonorDonationDto::fromBloodUnit)
+                .toList();
+    }
+
+    public DonorDonationDto recordDonationForDonor(String donorId, DonorDonationRequest request) {
+        Objects.requireNonNull(request, "DonorDonationRequest is required");
+        Donor donor = findRequiredDonor(donorId);
+        LocalDate todayUtc = LocalDate.now(clock);
+        LocalDate nextEligible = calculateNextEligibleDate(donor, todayUtc);
+
+        if (todayUtc.isBefore(nextEligible)) {
+            throw new DonorIneligibleException(
+                    "Donor '" + donorId + "' is in 90-day cooldown until " + nextEligible + ".",
+                    nextEligible);
+        }
+        donor.validateEligibilityForDonation();
+
+        BloodUnit unit = new BloodUnit(donor.getDonorId(), donor.getBloodGroup(), request.componentType());
+        bloodUnitRepository.save(unit);
+        donor.setLastDonationDate(todayUtc);
+        donorRepository.save(donor);
+
+        log.info("event=DONOR_DONATION_RECORDED donorId={} unitBarcode={} componentType={} mode={}",
+                donorId, unit.getBarcode(), unit.getComponentType(), persistenceMode);
+
+        return DonorDonationDto.fromBloodUnit(unit);
+    }
+
+    private Donor findRequiredDonor(String donorId) {
+        return donorRepository.findById(donorId)
+                .orElseThrow(() -> new NoSuchElementException("Donor ID '" + donorId + "' not found."));
     }
 
     private LocalDate calculateNextEligibleDate(Donor donor, LocalDate todayUtc) {
