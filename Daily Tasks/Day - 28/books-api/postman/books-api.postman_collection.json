@@ -1,111 +1,22 @@
 {
   "info": {
-    "name": "Day 29 - Extended Books API (JSON/XML, PATCH & Nested Authors)",
-    "_postman_id": "d29-books-api-extended",
-    "description": "Tests JSON and XML content negotiation via Accept header, PATCH partial updates, nested /authors/{id}/books endpoints, 201 + Location, 204, and 404.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "_postman_id": "707353f9-d2bd-43c9-a842-8ea9183c1a95",
+    "name": "Day 28 - School Library Books API",
+    "description": "CRUD, query-param search, 201 + Location on create, 204 on delete, and 404 verification.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "52326012",
+    "_collection_link": "https://go.postman.co/collection/52326012-707353f9-d2bd-43c9-a842-8ea9183c1a95?source=collection_link"
   },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:8080/api/v1"
-    },
-    {
-      "key": "createdBookId",
-      "value": "6"
-    }
-  ],
   "item": [
     {
-      "name": "1. Get All Books as JSON (Accept: application/json)",
+      "name": "1. Get All Books (200 OK)",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Content-Type is JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [
-          { "key": "Accept", "value": "application/json" }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/books",
-          "host": ["{{baseUrl}}"],
-          "path": ["books"]
-        }
-      }
-    },
-    {
-      "name": "2. Get Book #1 as XML (Accept: application/xml)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Content-Type is XML\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/xml\"));",
-              "pm.test(\"Response contains XML <book> root\", () => pm.expect(pm.response.text()).to.include(\"<book>\"));"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [
-          { "key": "Accept", "value": "application/xml" }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/books/1",
-          "host": ["{{baseUrl}}"],
-          "path": ["books", "1"]
-        }
-      }
-    },
-    {
-      "name": "3. Get All Books as XML (Accept: application/xml)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Content-Type is XML\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/xml\"));"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [
-          { "key": "Accept", "value": "application/xml" }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/books",
-          "host": ["{{baseUrl}}"],
-          "path": ["books"]
-        }
-      }
-    },
-    {
-      "name": "4. Nested: Get Books by Author #1 (GET /authors/1/books)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Returns Robert C. Martin's 2 books\", () => {",
-              "    const books = pm.response.json();",
-              "    pm.expect(books.length).to.eql(2);",
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
               "});"
             ],
             "type": "text/javascript"
@@ -114,27 +25,72 @@
       ],
       "request": {
         "method": "GET",
-        "header": [
-          { "key": "Accept", "value": "application/json" }
-        ],
+        "header": [],
         "url": {
-          "raw": "{{baseUrl}}/authors/1/books",
-          "host": ["{{baseUrl}}"],
-          "path": ["authors", "1", "books"]
+          "raw": "{{baseUrl}}",
+          "host": [
+            "{{baseUrl}}"
+          ]
         }
-      }
+      },
+      "response": []
     },
     {
-      "name": "5. Nested: Create Book under Author #2 (POST /authors/2/books -> 201)",
+      "name": "2. Search Books by Query Params (200 OK)",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status is 201 Created\", () => pm.response.to.have.status(201));",
-              "pm.test(\"Location header points to /api/v1/books/{id}\", () => pm.response.to.have.header(\"Location\"));",
-              "const created = pm.response.json();",
-              "pm.collectionVariables.set(\"createdBookId\", created.id);"
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Returns matching available books\", function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData.length).to.be.above(0);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}?category=Software Engineering&available=true",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "query": [
+            {
+              "key": "category",
+              "value": "Software Engineering"
+            },
+            {
+              "key": "available",
+              "value": "true"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "3. Create Book (201 Created + Location Header)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test(\"Location header is present\", function () {",
+              "    pm.response.to.have.header(\"Location\");",
+              "});",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set(\"createdBookId\", body.id);"
             ],
             "type": "text/javascript"
           }
@@ -143,28 +99,34 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" },
-          { "key": "Accept", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"isbn\": \"978-0321349606\",\n  \"title\": \"Java Concurrency in Practice\",\n  \"author\": \"Joshua Bloch\",\n  \"category\": \"Java\",\n  \"availableCopies\": 5\n}"
+          "raw": "{\n  \"isbn\": \"978-0596009205\",\n  \"title\": \"Head First Design Patterns\",\n  \"author\": \"Eric Freeman\",\n  \"category\": \"Software Architecture\",\n  \"availableCopies\": 6\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/authors/2/books",
-          "host": ["{{baseUrl}}"],
-          "path": ["authors", "2", "books"]
+          "raw": "{{baseUrl}}",
+          "host": [
+            "{{baseUrl}}"
+          ]
         }
-      }
+      },
+      "response": []
     },
     {
-      "name": "6. Nested: Non-Existent Author Returns 404 (GET /authors/99/books)",
+      "name": "4. Get Created Book by ID (200 OK)",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status is 404 Not Found\", () => pm.response.to.have.status(404));"
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
             ],
             "type": "text/javascript"
           }
@@ -172,28 +134,67 @@
       ],
       "request": {
         "method": "GET",
-        "header": [
-          { "key": "Accept", "value": "application/json" }
-        ],
+        "header": [],
         "url": {
-          "raw": "{{baseUrl}}/authors/99/books",
-          "host": ["{{baseUrl}}"],
-          "path": ["authors", "99", "books"]
+          "raw": "{{baseUrl}}/{{createdBookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "{{createdBookId}}"
+          ]
         }
-      }
+      },
+      "response": []
     },
     {
-      "name": "7. Partial Update via PATCH (PATCH /books/{{createdBookId}})",
+      "name": "5. Full Update Book via PUT (200 OK)",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
-              "pm.test(\"availableCopies updated to 9 while title preserved\", () => {",
-              "    const book = pm.response.json();",
-              "    pm.expect(book.availableCopies).to.eql(9);",
-              "    pm.expect(book.title).to.eql(\"Java Concurrency in Practice\");",
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isbn\": \"978-0596009205\",\n  \"title\": \"Head First Design Patterns (2nd Edition)\",\n  \"author\": \"Eric Freeman & Elisabeth Robson\",\n  \"category\": \"Software Architecture\",\n  \"availableCopies\": 8\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/{{createdBookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "{{createdBookId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "6. Partial Update Copies via PATCH (200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
               "});"
             ],
             "type": "text/javascript"
@@ -203,28 +204,37 @@
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "Content-Type", "value": "application/json" },
-          { "key": "Accept", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"availableCopies\": 9\n}"
+          "raw": "{\n  \"availableCopies\": 3\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/books/{{createdBookId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["books", "{{createdBookId}}"]
+          "raw": "{{baseUrl}}/{{createdBookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "{{createdBookId}}"
+          ]
         }
-      }
+      },
+      "response": []
     },
     {
-      "name": "8. Delete Created Book (DELETE /books/{{createdBookId}} -> 204)",
+      "name": "7. Delete Book (204 No Content)",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status is 204 No Content\", () => pm.response.to.have.status(204));"
+              "pm.test(\"Status code is 204 No Content\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
             ],
             "type": "text/javascript"
           }
@@ -234,11 +244,56 @@
         "method": "DELETE",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/books/{{createdBookId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["books", "{{createdBookId}}"]
+          "raw": "{{baseUrl}}/{{createdBookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "{{createdBookId}}"
+          ]
         }
-      }
+      },
+      "response": []
+    },
+    {
+      "name": "8. Verify Deleted Book Returns 404 Not Found",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 404 Not Found\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/{{createdBookId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "{{createdBookId}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1/books"
+    },
+    {
+      "key": "createdBookId",
+      "value": "5"
     }
   ]
 }
