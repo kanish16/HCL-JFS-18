@@ -46,6 +46,40 @@ public class BloodUnit extends BaseEntity {
         this.version = 0L;
     }
 
+    // Rehydration Constructor (Loads existing blood unit from PostgreSQL without generating a new barcode)
+    public BloodUnit(
+            String barcode,
+            String donorId,
+            String bloodGroup,
+            String componentType,
+            LocalDate collectionDate,
+            LocalDate expiryDate,
+            UnitStatus status) {
+        super(Objects.requireNonNull(barcode, "Barcode is required").trim());
+
+        if (barcode.isBlank()) {
+            throw new IllegalArgumentException("Barcode cannot be blank");
+        }
+        if (donorId == null || donorId.isBlank()) {
+            throw new IllegalArgumentException("Donor ID is required");
+        }
+        if (bloodGroup == null || bloodGroup.isBlank()) {
+            throw new IllegalArgumentException("Blood group is required");
+        }
+        if (componentType == null || componentType.isBlank()) {
+            throw new IllegalArgumentException("Component type is required");
+        }
+
+        this.barcode = getId();
+        this.donorId = donorId.trim();
+        this.bloodGroup = bloodGroup.trim().toUpperCase();
+        this.componentType = componentType.trim().toUpperCase();
+        this.collectionDate = Objects.requireNonNull(collectionDate, "Collection date is required");
+        this.expiryDate = Objects.requireNonNull(expiryDate, "Expiry date is required");
+        this.status = Objects.requireNonNull(status, "UnitStatus is required");
+        this.version = 0L;
+    }
+
     public String getBarcode() { return barcode; }
     public String getDonorId() { return donorId; }
     public String getBloodGroup() { return bloodGroup; }
@@ -68,5 +102,10 @@ public class BloodUnit extends BaseEntity {
             throw new IllegalArgumentException("Version cannot be negative");
         }
         this.version = version;
+    }
+    public static synchronized void syncUnitCounter(int maxExistingNumber) {
+        if (maxExistingNumber > unitCounter) {
+            unitCounter = maxExistingNumber;
+        }
     }
 }

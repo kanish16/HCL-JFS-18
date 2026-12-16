@@ -50,6 +50,47 @@ public class Donor extends BaseEntity {
         this.lastDonationDate = lastDonationDate;
     }
 
+    // Rehydration Constructor 3 (Loads existing donor from PostgreSQL without generating a new ID)
+    public Donor(
+            String donorId,
+            String name,
+            int age,
+            double weightKg,
+            String bloodGroup,
+            String phone,
+            LocalDate lastDonationDate) {
+        super(Objects.requireNonNull(donorId, "Donor ID is required").trim());
+
+        if (donorId.isBlank()) {
+            throw new IllegalArgumentException("Donor ID cannot be blank");
+        }
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Donor name is required");
+        }
+        if (age < BloodBankConstants.MIN_DONOR_AGE || age > BloodBankConstants.MAX_DONOR_AGE) {
+            throw new IllegalArgumentException("Donor age must be between "
+                    + BloodBankConstants.MIN_DONOR_AGE + " and " + BloodBankConstants.MAX_DONOR_AGE);
+        }
+        if (weightKg < BloodBankConstants.MIN_DONOR_WEIGHT_KG) {
+            throw new IllegalArgumentException("Donor weight must be at least "
+                    + BloodBankConstants.MIN_DONOR_WEIGHT_KG + " kg");
+        }
+        if (bloodGroup == null || bloodGroup.isBlank()) {
+            throw new IllegalArgumentException("Blood group is required");
+        }
+        if (phone == null || phone.isBlank()) {
+            throw new IllegalArgumentException("Phone number is required");
+        }
+
+        this.donorId = getId();
+        this.name = name.trim();
+        this.age = age;
+        this.weightKg = weightKg;
+        this.bloodGroup = bloodGroup.trim().toUpperCase();
+        this.phone = phone.trim();
+        this.lastDonationDate = lastDonationDate;
+    }
+
     public void validateEligibilityForDonation() {
         if (this.age < BloodBankConstants.MIN_DONOR_AGE || this.age > BloodBankConstants.MAX_DONOR_AGE) {
             throw new DonorIneligibleException(
@@ -82,8 +123,9 @@ public class Donor extends BaseEntity {
     }
 
     public void updateContactAndWeight(double newWeightKg, String newPhone) {
-        if (newWeightKg < 50.0) {
-            throw new IllegalArgumentException("Donor weight must be at least 50.0 kg");
+        if (newWeightKg < BloodBankConstants.MIN_DONOR_WEIGHT_KG) {
+            throw new IllegalArgumentException("Donor weight must be at least "
+                    + BloodBankConstants.MIN_DONOR_WEIGHT_KG + " kg");
         }
         if (newPhone == null || newPhone.isBlank()) {
             throw new IllegalArgumentException("Phone number is required");
@@ -125,5 +167,10 @@ public class Donor extends BaseEntity {
     @Override
     public String toString() {
         return "Donor{id='" + donorId + "', name='" + name + "', bloodGroup='" + bloodGroup + "', eligible=" + isEligibleToDonate() + "}";
+    }
+    public static synchronized void syncIdCounter(int maxExistingNumber) {
+        if (maxExistingNumber > idCounter) {
+            idCounter = maxExistingNumber;
+        }
     }
 }

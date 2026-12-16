@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -141,6 +142,7 @@ public class DonorManagementService {
                 .toList();
     }
 
+    @Transactional
     public DonorDonationDto recordDonationForDonor(String donorId, DonorDonationRequest request) {
         Objects.requireNonNull(request, "DonorDonationRequest is required");
         Donor donor = findRequiredDonor(donorId);
