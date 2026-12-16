@@ -1,173 +1,211 @@
 package com.example.booksapi.service;
 
+import com.example.booksapi.entity.AuthorEntity;
+import com.example.booksapi.entity.BookEntity;
 import com.example.booksapi.exception.AuthorNotFoundException;
 import com.example.booksapi.exception.BookNotFoundException;
 import com.example.booksapi.model.Author;
 import com.example.booksapi.model.Book;
 import com.example.booksapi.model.BookPatchRequest;
 import com.example.booksapi.model.BookRequest;
-import jakarta.annotation.PostConstruct;
+import com.example.booksapi.repository.AuthorRepository;
+import com.example.booksapi.repository.BookRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
+@Transactional(readOnly = true)
 public class BookService {
 
-    private final Map<Long, Book> bookStore = new ConcurrentHashMap<>();
-    private final Map<Long, Author> authorStore = new ConcurrentHashMap<>();
-    private final AtomicLong bookIdGenerator = new AtomicLong(0);
-    private final AtomicLong authorIdGenerator = new AtomicLong(0);
+    private final BookRepository bookRepository;
+    private final AuthorRepository authorRepository;
 
-    @PostConstruct
-    public void seedInitialData() {
-        Author martin = createAuthor("Robert C. Martin", "USA");
-        Author bloch = createAuthor("Joshua Bloch", "USA");
-        Author walls = createAuthor("Craig Walls", "USA");
-        Author hunt = createAuthor("Andrew Hunt", "USA");
-
-        create(new BookRequest(martin.id(), "978-0132350884", "Clean Code", martin.name(), "Software Engineering", 5));
-        create(new BookRequest(martin.id(), "978-0134494166", "Clean Architecture", martin.name(), "Software Architecture", 4));
-        create(new BookRequest(bloch.id(), "978-0134685991", "Effective Java", bloch.name(), "Java", 3));
-        create(new BookRequest(walls.id(), "978-1617294945", "Spring in Action", walls.name(), "Spring Boot", 4));
-        create(new BookRequest(hunt.id(), "978-0201616224", "The Pragmatic Programmer", hunt.name(), "Software Engineering", 0));
-    }
-
-    public Author createAuthor(String name, String country) {
-        Long id = authorIdGenerator.incrementAndGet();
-        Author author = new Author(id, name, country);
-        authorStore.put(id, author);
-        return author;
+    public BookService(BookRepository bookRepository, AuthorRepository authorRepository) {
+        this.bookRepository = bookRepository;
+        this.authorRepository = authorRepository;
     }
 
     public List<Author> getAllAuthors() {
-        return authorStore.values().stream()
-                .sorted(Comparator.comparingLong(Author::id))
+        return authorRepository.findAll(Sort.by(Sort.Direction.ASC, "id"))
+                .stream()
+                .map(this::toAuthorDto)
                 .toList();
     }
 
     public Author getAuthorById(Long authorId) {
-        Author author = authorStore.get(authorId);
-        if (author == null) {
-            throw new AuthorNotFoundException(authorId);
-        }
-        return author;
+        AuthorEntity entity = authorRepository.findById(authorId)
+                .orElseThrow(() -> new AuthorNotFoundException(authorId));
+        return toAuthorDto(entity);
     }
 
     public List<Book> getBooksByAuthorId(Long authorId) {
-        getAuthorById(authorId); // Validates author exists -> throws 404 if missing
-        return bookStore.values().stream()
-                .filter(book -> authorId.equals(book.authorId()))
-                .sorted(Comparator.comparingLong(Book::id))
+        if (!authorRepository.existsById(authorId)) {
+            throw new AuthorNotFoundException(authorId);
+        }
+        return bookRepository.findByAuthorEntityIdOrderByIdAsc(authorId)
+                .stream()
+                .map(this::toBookDto)
                 .toList();
     }
 
+    @Transactional
     public Book createBookForAuthor(Long authorId, BookRequest request) {
-        Author author = getAuthorById(authorId);
-        Long id = bookIdGenerator.incrementAndGet();
-        Book book = new Book(
-                id,
-                author.id(),
-                request.isbn().trim(),
+        AuthorEntity authorEntity = authorRepository.findById(authorId)
+                .orElseThrow(() -> new AuthorNotFoundException(authorId));
+
+        String normalizedIsbn = request.isbn().trim();
+        if (bookRepository.existsByIsbn(normalizedIsbn)) {
+            throw new IllegalArgumentException("Book with ISBN '" + normalizedIsbn + "' already exists");
+        }
+
+        BookEntity entity = new BookEntity(
+                authorEntity,
+                normalizedIsbn,
                 request.title().trim(),
-                author.name(),
+                authorEntity.getName(),
                 request.category().trim(),
                 request.availableCopies()
         );
-        bookStore.put(id, book);
-        return book;
+        return toBookDto(bookRepository.save(entity));
     }
 
     public List<Book> searchBooks(String title, String author, String category, Boolean available) {
-        return bookStore.values().stream()
-                .filter(book -> title == null || title.isBlank()
-                        || book.title().toLowerCase().contains(title.trim().toLowerCase()))
-                .filter(book -> author == null || author.isBlank()
-                        || book.author().toLowerCase().contains(author.trim().toLowerCase()))
-                .filter(book -> category == null || category.isBlank()
-                        || book.category().equalsIgnoreCase(category.trim()))
-                .filter(book -> available == null
-                        || (available ? book.availableCopies() > 0 : book.availableCopies() == 0))
-                .sorted(Comparator.comparingLong(Book::id))
+        String cleanTitle = (title == null || title.isBlank()) ? null : title.trim();
+        String cleanAuthor = (author == null || author.isBlank()) ? null : author.trim();
+        String cleanCategory = (category == null || category.isBlank()) ? null : category.trim();
+
+        // Uses derived query when filtering solely by author
+        if (cleanTitle == null && cleanCategory == null && available == null && cleanAuthor != null) {
+            return bookRepository.findByAuthorContainingIgnoreCase(cleanAuthor)
+                    .stream()
+                    .map(this::toBookDto)
+                    .toList();
+        }
+
+        // Uses custom JPQL @Query for combined multi-criteria filtering
+        return bookRepository.searchBooks(cleanTitle, cleanAuthor, cleanCategory, available)
+                .stream()
+                .map(this::toBookDto)
                 .toList();
     }
 
     public Book getById(Long id) {
-        Book book = bookStore.get(id);
-        if (book == null) {
-            throw new BookNotFoundException(id);
-        }
-        return book;
+        BookEntity entity = bookRepository.findById(id)
+                .orElseThrow(() -> new BookNotFoundException(id));
+        return toBookDto(entity);
     }
 
+    @Transactional
     public Book create(BookRequest request) {
-        if (request.authorId() != null && !authorStore.containsKey(request.authorId())) {
-            throw new AuthorNotFoundException(request.authorId());
+        AuthorEntity authorEntity = null;
+        if (request.authorId() != null) {
+            authorEntity = authorRepository.findById(request.authorId())
+                    .orElseThrow(() -> new AuthorNotFoundException(request.authorId()));
         }
-        Long id = bookIdGenerator.incrementAndGet();
-        Book book = new Book(
-                id,
-                request.authorId(),
-                request.isbn().trim(),
+
+        String normalizedIsbn = request.isbn().trim();
+        if (bookRepository.existsByIsbn(normalizedIsbn)) {
+            throw new IllegalArgumentException("Book with ISBN '" + normalizedIsbn + "' already exists");
+        }
+
+        BookEntity entity = new BookEntity(
+                authorEntity,
+                normalizedIsbn,
                 request.title().trim(),
                 request.author().trim(),
                 request.category().trim(),
                 request.availableCopies()
         );
-        bookStore.put(id, book);
-        return book;
+        return toBookDto(bookRepository.save(entity));
     }
 
+    @Transactional
     public Book update(Long id, BookRequest request) {
-        Book existing = getById(id);
-        Long resolvedAuthorId = request.authorId() != null ? request.authorId() : existing.authorId();
-        if (resolvedAuthorId != null && !authorStore.containsKey(resolvedAuthorId)) {
-            throw new AuthorNotFoundException(resolvedAuthorId);
+        BookEntity existing = bookRepository.findById(id)
+                .orElseThrow(() -> new BookNotFoundException(id));
+
+        if (request.authorId() != null) {
+            AuthorEntity authorEntity = authorRepository.findById(request.authorId())
+                    .orElseThrow(() -> new AuthorNotFoundException(request.authorId()));
+            existing.setAuthorEntity(authorEntity);
         }
-        Book updated = new Book(
-                id,
-                resolvedAuthorId,
-                request.isbn().trim(),
-                request.title().trim(),
-                request.author().trim(),
-                request.category().trim(),
-                request.availableCopies()
-        );
-        bookStore.put(id, updated);
-        return updated;
+
+        String normalizedIsbn = request.isbn().trim();
+        if (bookRepository.existsByIsbnAndIdNot(normalizedIsbn, id)) {
+            throw new IllegalArgumentException("Book with ISBN '" + normalizedIsbn + "' already exists");
+        }
+
+        existing.setIsbn(normalizedIsbn);
+        existing.setTitle(request.title().trim());
+        existing.setAuthor(request.author().trim());
+        existing.setCategory(request.category().trim());
+        existing.setAvailableCopies(request.availableCopies());
+
+        return toBookDto(bookRepository.save(existing));
     }
 
+    @Transactional
     public Book patch(Long id, BookPatchRequest patchRequest) {
-        Book existing = getById(id);
+        BookEntity existing = bookRepository.findById(id)
+                .orElseThrow(() -> new BookNotFoundException(id));
 
-        Long authorId = patchRequest.authorId() != null ? patchRequest.authorId() : existing.authorId();
-        if (authorId != null && !authorStore.containsKey(authorId)) {
-            throw new AuthorNotFoundException(authorId);
+        if (patchRequest.authorId() != null) {
+            AuthorEntity authorEntity = authorRepository.findById(patchRequest.authorId())
+                    .orElseThrow(() -> new AuthorNotFoundException(patchRequest.authorId()));
+            existing.setAuthorEntity(authorEntity);
+        }
+        if (patchRequest.isbn() != null && !patchRequest.isbn().isBlank()) {
+            String normalizedIsbn = patchRequest.isbn().trim();
+            if (bookRepository.existsByIsbnAndIdNot(normalizedIsbn, id)) {
+                throw new IllegalArgumentException("Book with ISBN '" + normalizedIsbn + "' already exists");
+            }
+            existing.setIsbn(normalizedIsbn);
+        }
+        if (patchRequest.title() != null && !patchRequest.title().isBlank()) {
+            existing.setTitle(patchRequest.title().trim());
+        }
+        if (patchRequest.author() != null && !patchRequest.author().isBlank()) {
+            existing.setAuthor(patchRequest.author().trim());
+        }
+        if (patchRequest.category() != null && !patchRequest.category().isBlank()) {
+            existing.setCategory(patchRequest.category().trim());
+        }
+        if (patchRequest.availableCopies() != null) {
+            existing.setAvailableCopies(patchRequest.availableCopies());
         }
 
-        String isbn = (patchRequest.isbn() != null && !patchRequest.isbn().isBlank())
-                ? patchRequest.isbn().trim() : existing.isbn();
-        String title = (patchRequest.title() != null && !patchRequest.title().isBlank())
-                ? patchRequest.title().trim() : existing.title();
-        String author = (patchRequest.author() != null && !patchRequest.author().isBlank())
-                ? patchRequest.author().trim() : existing.author();
-        String category = (patchRequest.category() != null && !patchRequest.category().isBlank())
-                ? patchRequest.category().trim() : existing.category();
-        int copies = patchRequest.availableCopies() != null
-                ? patchRequest.availableCopies() : existing.availableCopies();
-
-        Book patched = new Book(id, authorId, isbn, title, author, category, copies);
-        bookStore.put(id, patched);
-        return patched;
+        return toBookDto(bookRepository.save(existing));
     }
 
+    @Transactional
     public void delete(Long id) {
-        if (bookStore.remove(id) == null) {
+        if (!bookRepository.existsById(id)) {
             throw new BookNotFoundException(id);
         }
+        bookRepository.deleteById(id);
+    }
+
+    private Book toBookDto(BookEntity entity) {
+        Long authorId = entity.getAuthorEntity() != null ? entity.getAuthorEntity().getId() : null;
+        return new Book(
+                entity.getId(),
+                authorId,
+                entity.getIsbn(),
+                entity.getTitle(),
+                entity.getAuthor(),
+                entity.getCategory(),
+                entity.getAvailableCopies()
+        );
+    }
+
+    private Author toAuthorDto(AuthorEntity entity) {
+        return new Author(
+                entity.getId(),
+                entity.getName(),
+                entity.getCountry()
+        );
     }
 }
