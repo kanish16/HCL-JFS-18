@@ -1,19 +1,23 @@
 package com.example.booksapi.controller;
 
 import com.example.booksapi.model.Book;
+import com.example.booksapi.model.BookPatchRequest;
 import com.example.booksapi.model.BookRequest;
 import com.example.booksapi.service.BookService;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/books")
+@RequestMapping(
+        value = "/api/v1/books",
+        produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE}
+)
 public class BookController {
 
     private final BookService bookService;
@@ -37,7 +41,7 @@ public class BookController {
         return ResponseEntity.ok(bookService.getById(id));
     }
 
-    @PostMapping
+    @PostMapping(consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     public ResponseEntity<Book> createBook(@Valid @RequestBody BookRequest request) {
         Book created = bookService.create(request);
         URI location = ServletUriComponentsBuilder
@@ -48,14 +52,14 @@ public class BookController {
         return ResponseEntity.created(location).body(created);
     }
 
-    @PutMapping("/{id}")
+    @PutMapping(value = "/{id}", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     public ResponseEntity<Book> updateBook(@PathVariable Long id, @Valid @RequestBody BookRequest request) {
         return ResponseEntity.ok(bookService.update(id, request));
     }
 
-    @PatchMapping("/{id}")
-    public ResponseEntity<Book> patchBook(@PathVariable Long id, @RequestBody Map<String, Object> updates) {
-        return ResponseEntity.ok(bookService.patch(id, updates));
+    @PatchMapping(value = "/{id}", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+    public ResponseEntity<Book> patchBook(@PathVariable Long id, @Valid @RequestBody BookPatchRequest patchRequest) {
+        return ResponseEntity.ok(bookService.patch(id, patchRequest));
     }
 
     @DeleteMapping("/{id}")
