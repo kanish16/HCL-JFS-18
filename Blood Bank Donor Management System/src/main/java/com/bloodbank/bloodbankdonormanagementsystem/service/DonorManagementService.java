@@ -196,4 +196,47 @@ public class DonorManagementService {
     public String getActivePersistenceMode() {
         return persistenceMode;
     }
+
+    public org.springframework.data.domain.Page<DonorEligibilityDto> findDonorsPage(
+            String bloodGroup,
+            boolean eligibleOnly,
+            org.springframework.data.domain.Pageable pageable) {
+        LocalDate todayUtc = LocalDate.now(clock);
+        String normalizedGroup = (bloodGroup == null || bloodGroup.isBlank())
+                ? null
+                : bloodGroup.trim().toUpperCase();
+
+        List<DonorEligibilityDto> filtered = donorRepository.findAll().stream()
+                .filter(d -> normalizedGroup == null || d.getBloodGroup().equalsIgnoreCase(normalizedGroup))
+                .map(d -> {
+                    LocalDate nextEligible = calculateNextEligibleDate(d, todayUtc);
+                    boolean eligibleNow = isCurrentlyEligible(d, todayUtc, nextEligible);
+                    return DonorEligibilityDto.fromDonor(d, eligibleNow, nextEligible, persistenceMode);
+                })
+                .filter(dto -> !eligibleOnly || dto.eligibleNow())
+                .sorted(buildDonorComparator(pageable.getSort()))
+                .toList();
+
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), filtered.size());
+        List<DonorEligibilityDto> content = start >= filtered.size() ? List.of() : filtered.subList(start, end);
+        return new org.springframework.data.domain.PageImpl<>(content, pageable, filtered.size());
+    }
+
+    private Comparator<DonorEligibilityDto> buildDonorComparator(org.springframework.data.domain.Sort sort) {
+        Comparator<DonorEligibilityDto> comparator = Comparator.comparing(DonorEligibilityDto::donorId);
+        for (org.springframework.data.domain.Sort.Order order : sort) {
+            Comparator<DonorEligibilityDto> next = switch (order.getProperty()) {
+                case "fullName" -> Comparator.comparing(DonorEligibilityDto::fullName, String.CASE_INSENSITIVE_ORDER);
+                case "bloodGroup" -> Comparator.comparing(DonorEligibilityDto::bloodGroup);
+                case "nextEligibleDate" -> Comparator.comparing(DonorEligibilityDto::nextEligibleDate);
+                default -> Comparator.comparing(DonorEligibilityDto::donorId);
+            };
+            if (order.isDescending()) {
+                next = next.reversed();
+            }
+            comparator = next;
+        }
+        return comparator;
+    }
 }

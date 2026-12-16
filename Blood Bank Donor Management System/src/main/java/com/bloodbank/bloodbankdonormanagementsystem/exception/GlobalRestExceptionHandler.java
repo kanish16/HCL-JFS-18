@@ -133,6 +133,20 @@ public class GlobalRestExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler({
+            org.springframework.orm.ObjectOptimisticLockingFailureException.class,
+            org.springframework.dao.DataIntegrityViolationException.class
+    })
+    public ProblemDetail handleConcurrencyOrConstraintConflict(Exception ex, HttpServletRequest request) {
+        return buildProblem(
+                HttpStatus.CONFLICT,
+                "Concurrent Modification or Constraint Conflict",
+                "The target blood unit was already claimed or modified by another concurrent transaction, or violated a database uniqueness constraint.",
+                "https://bloodbank.example.com/errors/concurrency-conflict",
+                request
+        );
+    }
+
     private ProblemDetail buildProblem(
             HttpStatus status,
             String title,

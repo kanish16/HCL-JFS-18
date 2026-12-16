@@ -135,4 +135,18 @@ public class DonorController {
                 .toUri();
         return ResponseEntity.created(location).body(created);
     }
+
+    @GetMapping("/page")
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "List registered donors with pagination and multi-field sorting",
+            description = "Supports ?page=0&size=10&sort=fullName,asc (sortable by donorId, fullName, bloodGroup, nextEligibleDate)."
+    )
+    public ResponseEntity<org.springframework.data.domain.Page<DonorEligibilityDto>> listDonorsPaged(
+            @RequestParam(required = false) String bloodGroup,
+            @RequestParam(defaultValue = "false") boolean eligibleOnly,
+            @org.springframework.data.web.PageableDefault(size = 10, sort = "donorId")
+            org.springframework.data.domain.Pageable pageable) {
+        return ResponseEntity.ok(donorManagementService.findDonorsPage(bloodGroup, eligibleOnly, pageable));
+    }
+
 }

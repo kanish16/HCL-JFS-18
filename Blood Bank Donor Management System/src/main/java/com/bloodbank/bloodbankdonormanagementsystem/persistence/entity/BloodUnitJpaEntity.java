@@ -15,6 +15,10 @@ public class BloodUnitJpaEntity {
     @Column(name = "barcode", length = 20, nullable = false)
     private String barcode;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "donor_id", nullable = false, insertable = false, updatable = false)
+    private DonorJpaEntity donor;
+
     @Column(name = "donor_id", length = 20, nullable = false)
     private String donorId;
 
@@ -52,12 +56,13 @@ public class BloodUnitJpaEntity {
         entity.collectionDate = unit.getCollectionDate();
         entity.expiryDate = unit.getExpiryDate();
         entity.status = toStatusString(unit.getStatus());
+        entity.version = unit.getVersion();
         entity.createdAtUtc = nowUtc;
         return entity;
     }
 
     public BloodUnit toDomain() {
-        return new BloodUnit(
+        BloodUnit unit = new BloodUnit(
                 barcode,
                 donorId,
                 bloodGroup,
@@ -66,6 +71,12 @@ public class BloodUnitJpaEntity {
                 expiryDate,
                 fromStatusString(status)
         );
+        unit.setVersion(version != null ? version : 0L);
+        return unit;
+    }
+
+    public void setStatusFromDomain(UnitStatus domainStatus) {
+        this.status = toStatusString(domainStatus);
     }
 
     private static String toStatusString(UnitStatus status) {
@@ -89,7 +100,13 @@ public class BloodUnitJpaEntity {
         };
     }
 
-    public String getBarcode() {
-        return barcode;
-    }
+    public String getBarcode() { return barcode; }
+    public String getDonorId() { return donorId; }
+    public String getBloodGroup() { return bloodGroup; }
+    public String getComponentType() { return componentType; }
+    public LocalDate getCollectionDate() { return collectionDate; }
+    public LocalDate getExpiryDate() { return expiryDate; }
+    public String getStatus() { return status; }
+    public Long getVersion() { return version; }
+    public DonorJpaEntity getDonor() { return donor; }
 }

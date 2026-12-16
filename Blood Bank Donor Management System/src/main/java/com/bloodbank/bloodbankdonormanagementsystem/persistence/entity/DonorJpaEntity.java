@@ -46,6 +46,9 @@ public class DonorJpaEntity {
     @Column(name = "updated_at_utc", nullable = false)
     private Instant updatedAtUtc;
 
+    @OneToMany(mappedBy = "donor", fetch = FetchType.LAZY)
+    private java.util.List<BloodUnitJpaEntity> donatedUnits = new java.util.ArrayList<>();
+
     protected DonorJpaEntity() {
     }
 
