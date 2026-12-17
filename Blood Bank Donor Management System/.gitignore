@@ -1,31 +1,29 @@
+# Compiled & build output
 target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+build/
+out/
+*.class
 
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
+# IntelliJ IDEA / Eclipse / VS Code
+.idea/
 *.iml
 *.ipr
-out/
+*.iws
+.classpath
+.project
+.settings/
+.vscode/
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-cache/
+# Environment variables & secrets
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+application-local.properties
 
-### System ###
+# Logs & OS files
+*.log
+logs/
 .DS_Store
 Thumbs.db

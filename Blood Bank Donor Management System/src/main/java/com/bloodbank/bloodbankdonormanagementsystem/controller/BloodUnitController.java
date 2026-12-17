@@ -2,68 +2,50 @@ package com.bloodbank.bloodbankdonormanagementsystem.controller;
 
 import com.bloodbank.bloodbankdonormanagementsystem.config.ApiErrorResponses;
 import com.bloodbank.bloodbankdonormanagementsystem.dto.DonorDonationDto;
-import com.bloodbank.bloodbankdonormanagementsystem.model.BloodUnit;
-import com.bloodbank.bloodbankdonormanagementsystem.repository.CrudRepository;
+import com.bloodbank.bloodbankdonormanagementsystem.persistence.jpa.SpringDataBloodUnitRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.data.domain.*;
+import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Comparator;
-import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/units")
-@Tag(name = "2. Blood Units & FEFO Inventory (FR3)", description = "Paginated blood inventory sorted by First-Expiry-First-Out (FEFO)")
+@Profile("postgres")
+@Tag(name = "2. Blood Units & FEFO Inventory (FR3)", description = "Database-paginated blood inventory sorted by First-Expiry-First-Out (FEFO)")
 @ApiErrorResponses
 public class BloodUnitController {
 
-    private final CrudRepository<BloodUnit, String> bloodUnitRepository;
+    private final SpringDataBloodUnitRepository bloodUnitJpaRepository;
 
-    public BloodUnitController(CrudRepository<BloodUnit, String> bloodUnitRepository) {
-        this.bloodUnitRepository = bloodUnitRepository;
+    public BloodUnitController(SpringDataBloodUnitRepository bloodUnitJpaRepository) {
+        this.bloodUnitJpaRepository = bloodUnitJpaRepository;
     }
 
     @GetMapping
     @Operation(
-            summary = "List blood units with pagination and FEFO sorting",
-            description = "Defaults to sort=expiryDate,asc (FEFO). Filter by bloodGroup and status (AVAILABLE, RESERVED, ISSUED, EXPIRED)."
+            summary = "List blood units with DB-level pagination and FEFO sorting",
+            description = "Defaults to sort=expiryDate,asc (FEFO). Filter optionally by bloodGroup and status (AVAILABLE, RESERVED, ISSUED, EXPIRED)."
     )
-    // [CONCEPT: Pagination & Sorting] Returns a Spring Page of inventory with FEFO sorting defaults.
     public ResponseEntity<Page<DonorDonationDto>> listUnits(
             @RequestParam(required = false) String bloodGroup,
             @RequestParam(required = false) String status,
             @PageableDefault(size = 10, sort = "expiryDate", direction = Sort.Direction.ASC) Pageable pageable) {
 
-        List<DonorDonationDto> matched = bloodUnitRepository.findAll().stream()
-                .map(DonorDonationDto::fromBloodUnit)
-                .filter(u -> bloodGroup == null || bloodGroup.isBlank() || u.bloodGroup().equalsIgnoreCase(bloodGroup.trim()))
-                .filter(u -> status == null || status.isBlank() || u.status().equalsIgnoreCase(status.trim()))
-                .sorted(buildUnitComparator(pageable.getSort()))
-                .toList();
+        String normalizedGroup = (bloodGroup == null || bloodGroup.isBlank()) ? null : bloodGroup.trim();
+        String normalizedStatus = (status == null || status.isBlank()) ? null : status.trim();
 
-        int start = (int) pageable.getOffset();
-        int end = Math.min(start + pageable.getPageSize(), matched.size());
-        List<DonorDonationDto> pageContent = start >= matched.size() ? List.of() : matched.subList(start, end);
-        return ResponseEntity.ok(new PageImpl<>(pageContent, pageable, matched.size()));
-    }
+        Page<DonorDonationDto> page = bloodUnitJpaRepository
+                .findInventory(normalizedGroup, normalizedStatus, pageable)
+                .map(entity -> DonorDonationDto.fromBloodUnit(entity.toDomain()));
 
-    private Comparator<DonorDonationDto> buildUnitComparator(Sort sort) {
-        Comparator<DonorDonationDto> comparator = Comparator.comparing(DonorDonationDto::expiryDate);
-        for (Sort.Order order : sort) {
-            Comparator<DonorDonationDto> next = switch (order.getProperty()) {
-                case "collectionDate" -> Comparator.comparing(DonorDonationDto::collectionDate);
-                case "bloodGroup" -> Comparator.comparing(DonorDonationDto::bloodGroup);
-                case "unitBarcode" -> Comparator.comparing(DonorDonationDto::unitBarcode);
-                default -> Comparator.comparing(DonorDonationDto::expiryDate);
-            };
-            if (order.isDescending()) {
-                next = next.reversed();
-            }
-            comparator = next;
-        }
-        return comparator;
+        return ResponseEntity.ok(page);
     }
 }
