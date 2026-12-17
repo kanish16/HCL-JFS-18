@@ -3,6 +3,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.strategy;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
+/**
+ * Strategy implementation: RBC rules decide whether one donor blood group can serve a recipient.
+ */
 
 public class RedBloodCellCompatibilityStrategy implements CompatibilityStrategy {
 

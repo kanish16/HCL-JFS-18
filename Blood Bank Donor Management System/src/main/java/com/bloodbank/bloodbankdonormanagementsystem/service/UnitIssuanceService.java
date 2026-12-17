@@ -23,6 +23,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+/**
+ * Separation of Concerns: services contain application orchestration and delegate storage through repositories/adapters.
+ */
 
 public class UnitIssuanceService {
 

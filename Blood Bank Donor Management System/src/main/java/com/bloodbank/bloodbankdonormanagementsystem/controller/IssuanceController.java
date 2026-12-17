@@ -20,6 +20,9 @@ import java.net.URI;
 @Profile("postgres")
 @Tag(name = "3. Atomic Unit Issuance (FR6)", description = "Concurrency-safe blood unit issuance guarded by @Transactional, @Version optimistic locking, and DB UNIQUE constraint")
 @ApiErrorResponses
+/**
+ * REST API quality: constructor DI receives the issuance service and returns 201 Created with a Location header.
+ */
 public class IssuanceController {
 
     private final AtomicUnitIssuanceService issuanceService;

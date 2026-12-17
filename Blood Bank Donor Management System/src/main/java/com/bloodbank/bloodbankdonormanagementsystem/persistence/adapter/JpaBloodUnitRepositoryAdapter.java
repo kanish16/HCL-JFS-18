@@ -14,6 +14,10 @@ import java.util.Optional;
 
 @Repository
 @Profile("postgres")
+/**
+ * Application component: small, focused class or interface owned by this package.
+ */
+// [CONCEPT: Separation of Concerns] This adapter converts domain units to JPA entities and hides PostgreSQL details.
 public class JpaBloodUnitRepositoryAdapter implements CrudRepository<BloodUnit, String> {
 
     private final SpringDataBloodUnitRepository jpaRepository;

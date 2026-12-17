@@ -3,6 +3,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.model;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
+/**
+ * Encapsulation: request quantity and fulfilment state are managed by domain methods.
+ */
 
 public class BloodRequest extends BaseEntity {
     private static int requestCounter = 7000;

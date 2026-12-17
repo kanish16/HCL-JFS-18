@@ -15,6 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "app.cli.enabled=false")
 @AutoConfigureMockMvc
 @ActiveProfiles("in-memory")
+/**
+ * Application component: small, focused class or interface owned by this package.
+ */
 class DonorControllerWebMvcTest {
 
     @Autowired

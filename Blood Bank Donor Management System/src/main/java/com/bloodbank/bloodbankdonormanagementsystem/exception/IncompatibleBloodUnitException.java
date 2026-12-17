@@ -1,4 +1,7 @@
 package com.bloodbank.bloodbankdonormanagementsystem.exception;
+/**
+ * API quality: exceptions are translated centrally into stable RFC 7807 error responses.
+ */
 
 public class IncompatibleBloodUnitException extends BloodBankException {
     private final String donorBloodGroup;

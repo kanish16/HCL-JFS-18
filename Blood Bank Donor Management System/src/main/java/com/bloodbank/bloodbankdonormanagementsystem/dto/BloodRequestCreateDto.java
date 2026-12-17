@@ -10,6 +10,9 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "Payload for creating or updating an open hospital blood request")
+/**
+ * Strict DTO separation: records expose API-safe input/output fields instead of internal entities.
+ */
 public record BloodRequestCreateDto(
         @NotBlank(message = "Hospital name is required")
         @Size(min = 3, max = 120, message = "Hospital name must be between 3 and 120 characters")

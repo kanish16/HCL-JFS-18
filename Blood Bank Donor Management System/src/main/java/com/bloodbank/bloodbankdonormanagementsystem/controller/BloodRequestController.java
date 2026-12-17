@@ -27,6 +27,9 @@ import java.net.URI;
 @Profile("postgres")
 @Tag(name = "4. Blood Requests", description = "Create, browse, update, and cancel hospital blood requests")
 @ApiErrorResponses
+/**
+ * Separation of Concerns: controllers accept HTTP requests and delegate work to services.
+ */
 public class BloodRequestController {
 
     private final BloodRequestService bloodRequestService;

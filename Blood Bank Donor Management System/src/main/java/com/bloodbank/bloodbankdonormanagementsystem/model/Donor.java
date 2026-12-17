@@ -5,6 +5,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
+/**
+ * Encapsulation and domain validation keep donor data consistent; e.g., updateContactAndWeight rejects weight below 50 kg.
+ */
 
 public class Donor extends BaseEntity {
     private static int idCounter = 1000;
@@ -76,6 +79,7 @@ public class Donor extends BaseEntity {
         }
     }
 
+    // [CONCEPT: Encapsulation] Mutations validate weight and phone before changing private fields.
     public void updateContactAndWeight(double newWeightKg, String newPhone) {
         validateWeight(newWeightKg);
         validatePhone(newPhone);

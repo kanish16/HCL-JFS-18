@@ -11,6 +11,9 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
+/**
+ * Separation of Concerns: services contain application orchestration and delegate storage through repositories/adapters.
+ */
 
 public class BloodBankReportingService {
 

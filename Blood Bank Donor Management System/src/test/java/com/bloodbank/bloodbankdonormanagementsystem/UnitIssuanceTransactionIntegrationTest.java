@@ -19,6 +19,9 @@ import java.util.List;
 import java.util.concurrent.*;
 
 import static org.junit.jupiter.api.Assertions.*;
+/**
+ * Application component: small, focused class or interface owned by this package.
+ */
 
 class UnitIssuanceTransactionIntegrationTest {
 

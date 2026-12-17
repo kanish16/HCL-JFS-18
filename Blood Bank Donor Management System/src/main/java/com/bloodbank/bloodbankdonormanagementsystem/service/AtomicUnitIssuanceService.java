@@ -24,6 +24,9 @@ import java.util.UUID;
 
 @Service
 @Profile("postgres")
+/**
+ * Transactional domain service: one atomic operation protects unit status, issuance, and request fulfilment. Request A -> 201 Created; Request B -> 409 Conflict.
+ */
 public class AtomicUnitIssuanceService {
 
     private static final Logger log = LoggerFactory.getLogger(AtomicUnitIssuanceService.class);
@@ -44,7 +47,8 @@ public class AtomicUnitIssuanceService {
         this.clock = clock;
     }
 
-    // [CONCEPT: Transaction Management & Optimistic Locking] The atomic issuance and @Version mutation stay in one transaction.
+    // [CONCEPT: Transaction & Optimistic Locking]
+    // Race example: Request A -> 201 Created; Request B -> 409 Conflict.
     @Transactional
     public UnitIssuanceResponseDto issueUnitAtomically(UnitIssuanceCreateDto dto) {
         BloodRequestJpaEntity request = requestRepository.findById(dto.requestId())

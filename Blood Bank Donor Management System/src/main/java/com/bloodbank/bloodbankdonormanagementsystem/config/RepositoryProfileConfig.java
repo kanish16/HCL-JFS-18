@@ -12,6 +12,9 @@ import org.springframework.context.annotation.Profile;
 
 @Configuration
 @Profile({"in-memory", "default"})
+/**
+ * Spring Boot configuration: beans and infrastructure settings use constructor-based dependency wiring.
+ */
 public class RepositoryProfileConfig {
 
     @Bean

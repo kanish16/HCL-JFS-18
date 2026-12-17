@@ -11,6 +11,9 @@ import java.time.Clock;
 import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
+/**
+ * Application component: small, focused class or interface owned by this package.
+ */
 
 class ModernJavaRefactorTest {
 

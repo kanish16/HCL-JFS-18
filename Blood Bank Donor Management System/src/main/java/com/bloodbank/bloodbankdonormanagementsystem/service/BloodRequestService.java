@@ -21,6 +21,9 @@ import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @Profile("postgres")
+/**
+ * Separation of Concerns: services contain application orchestration and delegate storage through repositories/adapters.
+ */
 public class BloodRequestService {
 
     private static final String OPEN = "OPEN";

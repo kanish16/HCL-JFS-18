@@ -2,6 +2,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.dto;
 
 import com.bloodbank.bloodbankdonormanagementsystem.validation.ValidBloodComponent;
 import jakarta.validation.constraints.*;
+/**
+ * Strict DTO separation: records expose API-safe input/output fields instead of internal entities.
+ */
 
 public record HospitalBloodRequestCreateDto(
         @NotBlank(message = "Hospital name is required")

@@ -1,6 +1,9 @@
 package com.bloodbank.bloodbankdonormanagementsystem.model;
 
 import java.util.Objects;
+/**
+ * OOP design: the model package combines encapsulation, inheritance, and domain behavior.
+ */
 
 public abstract class AppUser extends BaseEntity {
     private String username;

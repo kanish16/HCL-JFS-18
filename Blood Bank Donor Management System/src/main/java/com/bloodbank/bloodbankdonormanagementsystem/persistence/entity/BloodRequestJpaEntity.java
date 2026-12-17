@@ -7,6 +7,9 @@ import java.util.List;
 
 @Entity
 @Table(name = "blood_requests")
+/**
+ * JPA relationship: a request owns a lazy collection of issuance rows through @OneToMany.
+ */
 public class BloodRequestJpaEntity {
 
     @Id

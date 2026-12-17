@@ -1,3 +1,4 @@
+-- [CONCEPT: SQL Schema & Queries] Defines or exercises normalized, constrained, and indexed blood-bank data.
 -- ============================================================================
 -- Blood Bank & Donor Management System (JFS-18) - 5 Business Reports
 -- Demonstrates INNER/LEFT JOIN + GROUP BY + HAVING across Core DB Entities

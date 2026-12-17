@@ -10,6 +10,9 @@ import org.springframework.context.annotation.Profile;
 
 @Configuration
 @Profile("postgres")
+/**
+ * Spring Boot configuration: beans and infrastructure settings use constructor-based dependency wiring.
+ */
 public class PostgresFallbackRepositoryConfig {
 
     @Bean

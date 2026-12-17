@@ -23,6 +23,9 @@ import java.util.Objects;
 @RequestMapping("/api/v1/donors")
 @Tag(name = "1. Donors & Eligibility (FR1)", description = "Donor onboarding, 90-day cooldown evaluation, profile updates, and donor-scoped blood collection history")
 @ApiErrorResponses
+/**
+ * Separation of Concerns: controllers accept HTTP requests and delegate work to services.
+ */
 public class DonorController {
 
     private final DonorManagementService donorManagementService;

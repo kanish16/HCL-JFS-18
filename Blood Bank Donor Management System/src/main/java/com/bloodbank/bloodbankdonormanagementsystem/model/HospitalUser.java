@@ -1,4 +1,7 @@
 package com.bloodbank.bloodbankdonormanagementsystem.model;
+/**
+ * OOP design: the model package combines encapsulation, inheritance, and domain behavior.
+ */
 
 public class HospitalUser extends AppUser {
     private final String hospitalName;

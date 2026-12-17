@@ -6,6 +6,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 
 @Schema(description = "Donor profile summary with masked PII and current donation eligibility status")
+/**
+ * Strict DTO separation: records expose API-safe input/output fields instead of internal entities.
+ */
 public record DonorEligibilityDto(
         @Schema(description = "Unique donor identifier", example = "DNR-1003")
         String donorId,

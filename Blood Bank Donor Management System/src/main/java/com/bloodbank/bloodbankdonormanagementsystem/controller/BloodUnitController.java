@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("postgres")
 @Tag(name = "2. Blood Units & FEFO Inventory (FR3)", description = "Database-paginated blood inventory sorted by First-Expiry-First-Out (FEFO)")
 @ApiErrorResponses
+/**
+ * Separation of Concerns: controllers accept HTTP requests and delegate work to services.
+ */
 public class BloodUnitController {
 
     private final SpringDataBloodUnitRepository bloodUnitJpaRepository;

@@ -3,6 +3,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.strategy;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
+/**
+ * Strategy implementation: plasma compatibility follows the plasma-specific donor-to-recipient matrix.
+ */
 
 public class PlasmaCompatibilityStrategy implements CompatibilityStrategy {
 

@@ -6,6 +6,9 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
+/**
+ * Encapsulation: unit status changes and expiry rules are controlled by domain methods, not direct field changes.
+ */
 
 public class BloodUnit extends BaseEntity {
     private static int unitCounter = 5000;

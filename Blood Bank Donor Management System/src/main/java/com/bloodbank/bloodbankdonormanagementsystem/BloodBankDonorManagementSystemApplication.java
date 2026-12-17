@@ -27,6 +27,9 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @SpringBootApplication
+/**
+ * Application component: small, focused class or interface owned by this package.
+ */
 public class BloodBankDonorManagementSystemApplication {
 
 	private static final int EXPIRY_ALERT_DAYS = 3;

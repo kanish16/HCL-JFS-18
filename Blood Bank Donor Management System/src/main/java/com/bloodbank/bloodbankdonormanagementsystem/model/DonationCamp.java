@@ -3,6 +3,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.model;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
+/**
+ * OOP design: the model package combines encapsulation, inheritance, and domain behavior.
+ */
 
 public class DonationCamp extends BaseEntity {
     private static int campCounter = 9000;

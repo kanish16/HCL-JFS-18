@@ -8,7 +8,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+/**
+ * DB pagination and sorting: Pageable provides page limits and sort order; Page<T> returns data plus page metadata.
+ */
 
+// [CONCEPT: DB Pagination & Sorting] Pageable adds LIMIT/OFFSET and ORDER BY; Page<T> returns rows plus page metadata.
 public interface SpringDataBloodUnitRepository extends JpaRepository<BloodUnitJpaEntity, String> {
 
     List<BloodUnitJpaEntity> findByDonorIdOrderByCollectionDateDesc(String donorId);

@@ -1,3 +1,4 @@
+-- [CONCEPT: SQL Schema & Queries] Defines or exercises normalized, constrained, and indexed blood-bank data.
 -- ============================================================================
 -- Blood Bank & Donor Management System (JFS-18) - Idempotent Seed Data
 -- Guarantees >= 20 rows per main table (app_users, donors, donation_camps,

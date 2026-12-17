@@ -3,6 +3,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.util;
 import com.bloodbank.bloodbankdonormanagementsystem.model.BloodRequest;
 import com.bloodbank.bloodbankdonormanagementsystem.model.Donor;
 import java.time.Instant;
+/**
+ * Infrastructure support: utility classes handle import/export and notification formatting.
+ */
 
 public final class NotificationTemplates {
 

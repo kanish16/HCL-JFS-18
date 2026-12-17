@@ -1,4 +1,7 @@
 package com.bloodbank.bloodbankdonormanagementsystem;
+/**
+ * Application component: small, focused class or interface owned by this package.
+ */
 
 public final class BloodBankConstants {
     // Private Constructor

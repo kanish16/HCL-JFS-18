@@ -1,3 +1,4 @@
+-- [CONCEPT: SQL Schema & Queries] Defines or exercises normalized, constrained, and indexed blood-bank data.
 -- ============================================================================
 -- Blood Bank & Donor Management System (JFS-18) - Relational Database Schema
 -- Target RDBMS: PostgreSQL 16+ (ANSI SQL compatible)

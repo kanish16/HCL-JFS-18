@@ -14,6 +14,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+/**
+ * Separation of Concerns: services contain application orchestration and delegate storage through repositories/adapters.
+ */
 
 public class NetworkAvailabilityService {
 

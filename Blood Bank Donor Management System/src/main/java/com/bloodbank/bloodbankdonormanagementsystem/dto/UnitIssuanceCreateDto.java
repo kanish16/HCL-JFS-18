@@ -3,6 +3,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.dto;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+/**
+ * Strict DTO separation: this request record exposes only requestId, unitBarcode, and fee; internal version stays hidden.
+ */
 
 public record UnitIssuanceCreateDto(
         @NotBlank(message = "Request ID is required")

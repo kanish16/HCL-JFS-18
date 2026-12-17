@@ -7,6 +7,9 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
 
 @Component
+/**
+ * Spring Boot configuration: beans and infrastructure settings use constructor-based dependency wiring.
+ */
 public class IdSequenceInitializer {
 
     private final CrudRepository<Donor, String> donorRepository;

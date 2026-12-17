@@ -18,6 +18,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties = "app.cli.enabled=false")
 @ActiveProfiles("in-memory")
+/**
+ * Application component: small, focused class or interface owned by this package.
+ */
 class DonorManagementServiceTest {
 
     @Autowired

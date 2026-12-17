@@ -3,6 +3,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.repository;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+/**
+ * Abstraction example: an in-memory implementation satisfies CrudRepository without changing service code.
+ */
 
 public class InMemoryRepository<T, ID> implements CrudRepository<T, ID> {
 

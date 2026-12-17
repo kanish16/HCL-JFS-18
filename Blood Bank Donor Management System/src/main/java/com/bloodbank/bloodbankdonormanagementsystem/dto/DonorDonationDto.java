@@ -4,6 +4,9 @@ import com.bloodbank.bloodbankdonormanagementsystem.model.BloodUnit;
 import com.bloodbank.bloodbankdonormanagementsystem.model.UnitStatus;
 
 import java.time.LocalDate;
+/**
+ * Strict DTO separation: records expose API-safe input/output fields instead of internal entities.
+ */
 
 public record DonorDonationDto(
         String unitBarcode,

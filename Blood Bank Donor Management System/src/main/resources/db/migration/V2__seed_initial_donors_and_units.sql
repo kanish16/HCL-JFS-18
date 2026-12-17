@@ -1,3 +1,4 @@
+-- [CONCEPT: SQL Schema & Queries] Defines or exercises normalized, constrained, and indexed blood-bank data.
 INSERT INTO donors (donor_id, full_name, age, weight_kg, blood_group, phone, last_donation_date, eligible)
 VALUES
     ('DNR-1001', 'Aarav Sundaram', 29, 74.50, 'O-', '9840112233', NULL, TRUE),

@@ -2,6 +2,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.model;
 
 import java.time.Instant;
 import java.util.Objects;
+/**
+ * OOP design: the model package combines encapsulation, inheritance, and domain behavior.
+ */
 
 public sealed interface RequestStatus
         permits RequestStatus.Pending, RequestStatus.Fulfilled, RequestStatus.Cancelled {

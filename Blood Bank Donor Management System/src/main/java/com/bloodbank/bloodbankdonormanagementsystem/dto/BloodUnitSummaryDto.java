@@ -2,6 +2,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.dto;
 
 import com.bloodbank.bloodbankdonormanagementsystem.model.BloodUnit;
 import java.time.LocalDate;
+/**
+ * Strict DTO separation: records expose API-safe input/output fields instead of internal entities.
+ */
 
 public record BloodUnitSummaryDto(
         String barcode,

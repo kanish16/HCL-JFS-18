@@ -2,6 +2,9 @@ package com.bloodbank.bloodbankdonormanagementsystem.model;
 
 import java.time.Instant;
 import java.util.Objects;
+/**
+ * Polymorphism: one sealed status interface represents AVAILABLE, RESERVED, ISSUED, EXPIRED, and DISCARDED variants.
+ */
 
 public sealed interface UnitStatus
         permits UnitStatus.Available, UnitStatus.Reserved, UnitStatus.Issued, UnitStatus.Expired, UnitStatus.Discarded {
