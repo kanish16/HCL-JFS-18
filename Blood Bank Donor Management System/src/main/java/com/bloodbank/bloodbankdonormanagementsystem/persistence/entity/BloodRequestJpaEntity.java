@@ -44,6 +44,25 @@ public class BloodRequestJpaEntity {
     protected BloodRequestJpaEntity() {
     }
 
+    public BloodRequestJpaEntity(
+            String requestId,
+            String hospitalName,
+            String bloodGroup,
+            String componentType,
+            int unitsRequired,
+            String urgency,
+            String status,
+            Instant createdAtUtc) {
+        this.requestId = requestId;
+        this.hospitalName = hospitalName;
+        this.bloodGroup = bloodGroup;
+        this.componentType = componentType;
+        this.unitsRequired = unitsRequired;
+        this.urgency = urgency;
+        this.status = status;
+        this.createdAtUtc = createdAtUtc;
+    }
+
     public String getRequestId() { return requestId; }
     public String getHospitalName() { return hospitalName; }
     public String getBloodGroup() { return bloodGroup; }
@@ -51,6 +70,22 @@ public class BloodRequestJpaEntity {
     public int getUnitsRequired() { return unitsRequired; }
     public String getUrgency() { return urgency; }
     public String getStatus() { return status; }
+    public Long getVersion() { return version; }
+    public Instant getCreatedAtUtc() { return createdAtUtc; }
+
+    public void updateDetails(
+            String hospitalName,
+            String bloodGroup,
+            String componentType,
+            int unitsRequired,
+            String urgency) {
+        this.hospitalName = hospitalName;
+        this.bloodGroup = bloodGroup;
+        this.componentType = componentType;
+        this.unitsRequired = unitsRequired;
+        this.urgency = urgency;
+    }
+
     public void setStatus(String status) { this.status = status; }
     public List<UnitIssuanceJpaEntity> getIssuances() { return issuances; }
 }

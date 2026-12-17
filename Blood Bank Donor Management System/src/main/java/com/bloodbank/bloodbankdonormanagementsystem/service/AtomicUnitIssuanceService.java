@@ -49,6 +49,11 @@ public class AtomicUnitIssuanceService {
     public UnitIssuanceResponseDto issueUnitAtomically(UnitIssuanceCreateDto dto) {
         BloodRequestJpaEntity request = requestRepository.findById(dto.requestId())
                 .orElseThrow(() -> new NoSuchElementException("Blood Request ID '" + dto.requestId() + "' not found."));
+        if (!"OPEN".equalsIgnoreCase(request.getStatus())) {
+            throw new IllegalStateException(
+                    "Blood request '" + request.getRequestId() + "' cannot be fulfilled because its status is "
+                            + request.getStatus() + ".");
+        }
 
         BloodUnitJpaEntity unit = unitRepository.findById(dto.unitBarcode())
                 .orElseThrow(() -> new NoSuchElementException("Blood Unit barcode '" + dto.unitBarcode() + "' not found."));
