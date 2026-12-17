@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
+// [CONCEPT: Abstraction & Pagination] Spring Data supplies repository methods and a Page-based query contract.
 public interface SpringDataDonorRepository extends JpaRepository<DonorJpaEntity, String> {
     List<DonorJpaEntity> findByBloodGroupIgnoreCase(String bloodGroup);
     Page<DonorJpaEntity> findByBloodGroupIgnoreCase(String bloodGroup, Pageable pageable);

@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+// [CONCEPT: Global Exception Handling] Centralizes RFC 7807 ProblemDetail responses and HTTP status mapping.
 @RestControllerAdvice
 public class GlobalRestExceptionHandler {
 

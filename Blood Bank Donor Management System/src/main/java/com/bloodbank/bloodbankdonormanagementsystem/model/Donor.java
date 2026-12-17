@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
 
+// [CONCEPT: Encapsulation] Private fields and domain methods keep donor state and eligibility rules together.
 public class Donor extends BaseEntity {
     private static int idCounter = 1000;
 

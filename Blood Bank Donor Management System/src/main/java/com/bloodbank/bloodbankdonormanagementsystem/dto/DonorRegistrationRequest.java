@@ -3,6 +3,7 @@ package com.bloodbank.bloodbankdonormanagementsystem.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 
+// [CONCEPT: Strict DTO Separation & Validation] This API-only request DTO uses Jakarta validation and OpenAPI metadata.
 @Schema(description = "Request payload to register a new blood donor and evaluate immediate eligibility")
 public record DonorRegistrationRequest(
         @Schema(description = "Donor's full legal name", example = "Karthik Subramanian")

@@ -5,6 +5,7 @@ import jakarta.validation.ConstraintValidatorContext;
 
 import java.util.Set;
 
+// [CONCEPT: Custom Validation] Implements reusable component-value validation for DTO fields.
 public class BloodComponentValidator implements ConstraintValidator<ValidBloodComponent, String> {
 
     private static final Set<String> ALL_COMPONENTS = Set.of("WHOLE_BLOOD", "PRBC", "PLATELETS", "FFP");

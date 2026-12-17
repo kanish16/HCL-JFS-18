@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+// [CONCEPT: JPA Relationships] Models issuance as lazy many-to-one and one-to-one associations.
 @Entity
 @Table(name = "unit_issuances")
 public class UnitIssuanceJpaEntity {

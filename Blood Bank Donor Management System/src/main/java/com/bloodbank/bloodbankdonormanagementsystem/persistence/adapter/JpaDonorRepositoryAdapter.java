@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+// [CONCEPT: Repository Adapter] Adapts Spring Data JPA to the generic domain repository contract.
 @Repository
 @Profile("postgres")
 public class JpaDonorRepositoryAdapter implements CrudRepository<Donor, String> {

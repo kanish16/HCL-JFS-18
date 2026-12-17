@@ -44,6 +44,7 @@ public class AtomicUnitIssuanceService {
         this.clock = clock;
     }
 
+    // [CONCEPT: Transaction Management & Optimistic Locking] The atomic issuance and @Version mutation stay in one transaction.
     @Transactional
     public UnitIssuanceResponseDto issueUnitAtomically(UnitIssuanceCreateDto dto) {
         BloodRequestJpaEntity request = requestRepository.findById(dto.requestId())

@@ -1,3 +1,4 @@
+-- [CONCEPT: 3NF, Primary & Unique Constraints] Donors are stored once with validated scalar attributes and a unique phone.
 CREATE TABLE IF NOT EXISTS donors (
                                       donor_id            VARCHAR(20) PRIMARY KEY,
     full_name           VARCHAR(100) NOT NULL,
@@ -12,6 +13,7 @@ CREATE TABLE IF NOT EXISTS donors (
     updated_at_utc      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
+-- [CONCEPT: Foreign Key & 3NF] Blood units reference one donor and store unit-specific attributes without duplication.
 CREATE TABLE IF NOT EXISTS blood_units (
                                            barcode             VARCHAR(20) PRIMARY KEY,
     donor_id            VARCHAR(20) NOT NULL REFERENCES donors(donor_id) ON DELETE RESTRICT,
@@ -24,6 +26,7 @@ CREATE TABLE IF NOT EXISTS blood_units (
     created_at_utc      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
+-- [CONCEPT: Database Indices] Indexes support frequent blood-group, donor, and FEFO inventory lookups.
 CREATE INDEX IF NOT EXISTS idx_donors_blood_group ON donors (blood_group);
 CREATE INDEX IF NOT EXISTS idx_blood_units_donor_id ON blood_units (donor_id);
 CREATE INDEX IF NOT EXISTS idx_blood_units_fefo ON blood_units (blood_group, component_type, status, expiry_date);

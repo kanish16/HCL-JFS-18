@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 
+// [CONCEPT: Strategy Pattern & Polymorphism] Component-specific compatibility rules are selected through this interface.
 @FunctionalInterface
 public interface CompatibilityStrategy {
 

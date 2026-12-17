@@ -27,6 +27,7 @@ public class DonorController {
 
     private final DonorManagementService donorManagementService;
 
+    // [CONCEPT: Constructor DI] The service is injected by constructor for immutability and testability.
     public DonorController(DonorManagementService donorManagementService) {
         this.donorManagementService = Objects.requireNonNull(donorManagementService, "donorManagementService is required");
     }
@@ -42,6 +43,7 @@ public class DonorController {
             headers = @Header(name = "Location", description = "URI of the newly created donor resource", schema = @Schema(type = "string", example = "/api/v1/donors/DNR-1003")),
             content = @Content(schema = @Schema(implementation = DonorEligibilityDto.class))
     )
+    // [CONCEPT: DTO & Validation] A request DTO is validated and a response DTO is returned instead of an entity.
     public ResponseEntity<DonorEligibilityDto> registerDonor(@Valid @RequestBody DonorRegistrationRequest request) {
         DonorEligibilityDto created = donorManagementService.registerDonor(request);
         URI location = ServletUriComponentsBuilder
@@ -141,6 +143,7 @@ public class DonorController {
             summary = "List registered donors with pagination and multi-field sorting",
             description = "Supports ?page=0&size=10&sort=fullName,asc (sortable by donorId, fullName, bloodGroup, nextEligibleDate)."
     )
+    // [CONCEPT: Pagination & Sorting] Pageable carries page, size, and sort parameters into the service.
     public ResponseEntity<org.springframework.data.domain.Page<DonorEligibilityDto>> listDonorsPaged(
             @RequestParam(required = false) String bloodGroup,
             @RequestParam(defaultValue = "false") boolean eligibleOnly,

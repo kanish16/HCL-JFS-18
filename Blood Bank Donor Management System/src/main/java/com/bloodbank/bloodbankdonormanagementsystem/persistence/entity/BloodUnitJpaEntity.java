@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
 
+// [CONCEPT: JPA Relationship & Optimistic Locking] Uses a lazy many-to-one donor link and @Version concurrency control.
 @Entity
 @Table(name = "blood_units")
 public class BloodUnitJpaEntity {

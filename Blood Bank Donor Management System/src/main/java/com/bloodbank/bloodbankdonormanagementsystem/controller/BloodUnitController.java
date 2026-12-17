@@ -31,6 +31,7 @@ public class BloodUnitController {
             summary = "List blood units with pagination and FEFO sorting",
             description = "Defaults to sort=expiryDate,asc (FEFO). Filter by bloodGroup and status (AVAILABLE, RESERVED, ISSUED, EXPIRED)."
     )
+    // [CONCEPT: Pagination & Sorting] Returns a Spring Page of inventory with FEFO sorting defaults.
     public ResponseEntity<Page<DonorDonationDto>> listUnits(
             @RequestParam(required = false) String bloodGroup,
             @RequestParam(required = false) String status,

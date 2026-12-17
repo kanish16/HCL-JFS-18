@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
 
+// [CONCEPT: OpenAPI Configuration] Configures Swagger metadata, server information, and bearer authentication.
 @Configuration
 public class OpenApiConfig {
 

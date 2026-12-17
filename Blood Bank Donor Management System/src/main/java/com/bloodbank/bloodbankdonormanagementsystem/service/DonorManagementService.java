@@ -20,6 +20,7 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.UUID;
 
+// [CONCEPT: Service Separation] Coordinates domain and repository operations without exposing persistence entities to controllers.
 @Service
 public class DonorManagementService {
 

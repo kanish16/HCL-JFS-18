@@ -24,6 +24,7 @@ public class IssuanceController {
 
     private final AtomicUnitIssuanceService issuanceService;
 
+    // [CONCEPT: Constructor DI] Injected service dependency keeps the controller focused and testable.
     public IssuanceController(AtomicUnitIssuanceService issuanceService) {
         this.issuanceService = issuanceService;
     }
@@ -34,6 +35,7 @@ public class IssuanceController {
             description = "Validates ABO/Rh compatibility, component match, and expiry inside a single @Transactional boundary guarded by @Version optimistic locking and a UNIQUE unit_barcode constraint (returns 409 Conflict on concurrent double-issue)."
     )
     @ApiResponse(responseCode = "201", description = "Unit issued and inventory version incremented")
+    // [CONCEPT: HTTP 201 & Location] Returns a newly created resource plus its Location header.
     public ResponseEntity<UnitIssuanceResponseDto> issueUnit(@Valid @RequestBody UnitIssuanceCreateDto request) {
         UnitIssuanceResponseDto created = issuanceService.issueUnitAtomically(request);
         URI location = ServletUriComponentsBuilder

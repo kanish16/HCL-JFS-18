@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
+// [CONCEPT: JPA Entity & Constraints] Maps the donor table with column constraints and a donor-to-units relationship.
 @Entity
 @Table(name = "donors")
 public class DonorJpaEntity {
