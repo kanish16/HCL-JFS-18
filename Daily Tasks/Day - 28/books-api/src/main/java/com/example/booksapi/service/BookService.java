@@ -2,17 +2,21 @@ package com.example.booksapi.service;
 
 import com.example.booksapi.entity.AuthorEntity;
 import com.example.booksapi.entity.BookEntity;
+import com.example.booksapi.entity.BorrowRecordEntity;
 import com.example.booksapi.exception.AuthorNotFoundException;
 import com.example.booksapi.exception.BookNotFoundException;
-import com.example.booksapi.model.Author;
-import com.example.booksapi.model.Book;
-import com.example.booksapi.model.BookPatchRequest;
-import com.example.booksapi.model.BookRequest;
+import com.example.booksapi.model.*;
 import com.example.booksapi.repository.AuthorRepository;
 import com.example.booksapi.repository.BookRepository;
+import com.example.booksapi.repository.BorrowRecordRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.booksapi.model.AuthorWithBooksResponse;
+import com.example.booksapi.model.BorrowRequest;
+import com.example.booksapi.model.BorrowResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -22,10 +26,12 @@ public class BookService {
 
     private final BookRepository bookRepository;
     private final AuthorRepository authorRepository;
+    private final BorrowRecordRepository borrowRecordRepository;
 
-    public BookService(BookRepository bookRepository, AuthorRepository authorRepository) {
+    public BookService(BookRepository bookRepository, AuthorRepository authorRepository, BorrowRecordRepository borrowRecordRepository) {
         this.bookRepository = bookRepository;
         this.authorRepository = authorRepository;
+        this.borrowRecordRepository = borrowRecordRepository;
     }
 
     public List<Author> getAllAuthors() {
@@ -206,6 +212,57 @@ public class BookService {
                 entity.getId(),
                 entity.getName(),
                 entity.getCountry()
+        );
+    }
+
+    // 1. Paginated & sorted listing
+    public Page<Book> getBooksPaged(Pageable pageable) {
+        return bookRepository.findAll(pageable).map(this::toBookDto);
+    }
+
+    // 2. N+1 Fix using JOIN FETCH
+    public List<AuthorWithBooksResponse> getAuthorsWithBooks() {
+        return authorRepository.findAllWithBooks().stream()
+                .map(author -> new AuthorWithBooksResponse(
+                        author.getId(),
+                        author.getName(),
+                        author.getCountry(),
+                        author.getBooks().stream().map(this::toBookDto).toList()
+                ))
+                .toList();
+    }
+
+    // 3. Transactional borrow with automatic rollback on RuntimeException
+    @Transactional
+    public BorrowResponse borrowBook(Long bookId, BorrowRequest request) {
+        BookEntity book = bookRepository.findById(bookId)
+                .orElseThrow(() -> new BookNotFoundException(bookId));
+
+        if (book.getAvailableCopies() <= 0) {
+            throw new IllegalStateException("No available copies left for book: " + book.getTitle());
+        }
+
+        // Step A: decrement inventory
+        book.setAvailableCopies(book.getAvailableCopies() - 1);
+        BookEntity updatedBook = bookRepository.saveAndFlush(book);
+
+        // Step B: insert borrow record
+        BorrowRecordEntity record = borrowRecordRepository.save(
+                new BorrowRecordEntity(updatedBook, request.borrowerName().trim())
+        );
+
+        // Step C: demo rollback — both the copy decrement AND borrow record are undone
+        if (request.simulateFailure()) {
+            throw new IllegalStateException("Simulated failure after decrement — transaction rolled back!");
+        }
+
+        return new BorrowResponse(
+                record.getId(),
+                updatedBook.getId(),
+                updatedBook.getTitle(),
+                record.getBorrowerName(),
+                updatedBook.getAvailableCopies(),
+                updatedBook.getVersion()
         );
     }
 }

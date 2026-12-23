@@ -1,6 +1,7 @@
 package com.example.booksapi.controller;
 
 import com.example.booksapi.model.Author;
+import com.example.booksapi.model.AuthorWithBooksResponse;
 import com.example.booksapi.model.Book;
 import com.example.booksapi.model.BookRequest;
 import com.example.booksapi.service.BookService;
@@ -123,5 +124,10 @@ public class AuthorController {
                 .buildAndExpand(created.id())
                 .toUri();
         return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping("/with-books")
+    public ResponseEntity<List<AuthorWithBooksResponse>> getAuthorsWithBooks() {
+        return ResponseEntity.ok(bookService.getAuthorsWithBooks());
     }
 }

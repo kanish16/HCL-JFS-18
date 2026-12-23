@@ -1,8 +1,6 @@
 package com.example.booksapi.controller;
 
-import com.example.booksapi.model.Book;
-import com.example.booksapi.model.BookPatchRequest;
-import com.example.booksapi.model.BookRequest;
+import com.example.booksapi.model.*;
 import com.example.booksapi.service.BookService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -14,6 +12,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -230,5 +231,26 @@ public class BookController {
     ) {
         bookService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/paged")
+    public ResponseEntity<Page<Book>> getBooksPaged(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String direction
+    ) {
+        Sort sort = direction.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+        return ResponseEntity.ok(bookService.getBooksPaged(PageRequest.of(page, size, sort)));
+    }
+
+    @PostMapping("/{id}/borrow")
+    public ResponseEntity<BorrowResponse> borrowBook(
+            @PathVariable Long id,
+            @Valid @RequestBody BorrowRequest request
+    ) {
+        return ResponseEntity.ok(bookService.borrowBook(id, request));
     }
 }

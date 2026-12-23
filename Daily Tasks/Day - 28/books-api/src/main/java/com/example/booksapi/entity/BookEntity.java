@@ -92,4 +92,11 @@ public class BookEntity {
     public void setAvailableCopies(int availableCopies) {
         this.availableCopies = availableCopies;
     }
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
+    public Long getVersion() {
+        return version;
+    }
 }

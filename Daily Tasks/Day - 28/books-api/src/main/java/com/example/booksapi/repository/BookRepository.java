@@ -4,6 +4,8 @@ import com.example.booksapi.entity.BookEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -15,6 +17,8 @@ public interface BookRepository extends JpaRepository<BookEntity, Long> {
     List<BookEntity> findByTitleContainingIgnoreCase(String title);
 
     List<BookEntity> findByAuthorEntityIdOrderByIdAsc(Long authorId);
+
+    Page<BookEntity> findAll(Pageable pageable);
 
     boolean existsByIsbn(String isbn);
 
