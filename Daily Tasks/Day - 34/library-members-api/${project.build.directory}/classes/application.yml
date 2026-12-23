@@ -1,0 +1,16 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: library-members-api
+  datasource:
+    url: jdbc:mysql://localhost:3306/members_db
+    username: root
+    password: ${YOUR_MYSQL_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
