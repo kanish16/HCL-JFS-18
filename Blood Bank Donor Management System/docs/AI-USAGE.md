@@ -33,3 +33,25 @@ Log of AI-assisted code generation, human review findings, and fixes for the **B
     * `POST /api/v1/requests` with `unitsRequired: 25` → `400 Bad Request` (`ProblemDetail`)
     * `GET /api/v1/requests?page=0&size=5&sort=urgency,asc` → `200 OK` (`Page<BloodRequestResponseDto>`)
     * `DELETE` / `PATCH` cancel on a `FULFILLED` request → `409 Conflict`
+
+
+## SecurityFilterChain Review (GitHub Copilot) — 2026-12-28
+
+**Scope:** `application.properties`, `SecurityConfig.java`, `JwtAuthenticationFilter.java`  
+**Prompt focus:** Audited `SecurityFilterChain` for overly permissive matchers, rule ordering, `401`/`403` `ProblemDetail` handling, CSRF/stateless/CORS config, and JWT filter validation.
+
+| #     | Copilot Finding                                                                                                      | Severity | Verification Decision | Reason / Action Taken                                                                                            |
+|:------|:---------------------------------------------------------------------------------------------------------------------|:---------|:----------------------|:-----------------------------------------------------------------------------------------------------------------|
+| 1     | Committed fallback JWT HMAC secret in `application.properties` (line 18)                                             | CRITICAL | **Accepted**          | Should use `${JWT_SECRET}` without a committed fallback in production; local dev uses environment configuration. |
+| 2     | `/api/v1/requests/**` permits every HTTP method for `HOSPITAL` (`SecurityConfig.java`, line 40)                      | HIGH     | **Accepted**          | Tighten to explicit `HttpMethod` matchers + `OwnershipGuard`.                                                    |
+| 3     | `/api/v1/donors/**` permits every HTTP method for `DONOR` (`SecurityConfig.java`, line 42)                           | HIGH     | **Accepted**          | Restrict destructive/admin methods to `ADMIN`/`STAFF` and enforce self-access via `OwnershipGuard`.              |
+| 4     | Missing custom `401` `AuthenticationEntryPoint` and `403` `AccessDeniedHandler` (`SecurityConfig.java`, lines 32–45) | MEDIUM   | **Accepted**          | Add JSON `ProblemDetail` responses to match `GlobalRestExceptionHandler`.                                        |
+| 5     | `/api/v1/auth/**` is entirely public (`SecurityConfig.java`, line 35)                                                | MEDIUM   | **Accepted**          | Whitelist exact endpoints (`/login`, `/refresh`, `/logout`) instead of a wildcard.                               |
+| 6     | Swagger/OpenAPI routes public in every profile (`SecurityConfig.java`, lines 34–35)                                  | MEDIUM   | **Modified**          | Kept public in local/demo profile for review; restrict by profile/role in production.                            |
+| 7     | Case-sensitive `Bearer ` parsing; malformed tokens become anonymous (`JwtAuthenticationFilter.java`, lines 35–48)    | MEDIUM   | **Accepted**          | Use case-insensitive prefix check, trim token, and return explicit JSON `401` on invalid tokens.                 |
+| 8     | No explicit CORS policy (`SecurityConfig.java`, lines 32–45)                                                         | LOW      | **Deferred**          | Not blocking while testing via Swagger UI/Postman; configure when a cross-origin frontend is added.              |
+
+**Additional validations confirmed:**
+- Rule ordering is valid (`POST /requests`, `GET /units` precede broader rules; `anyRequest().authenticated()` is last).
+- JWT expiry, HMAC tampering, and `type == "access"` are verified in `JwtService.java`.
+- `CSRF` disabled and `SessionCreationPolicy.STATELESS` are appropriate for bearer-token-only stateless auth (non-cookie refresh tokens).
