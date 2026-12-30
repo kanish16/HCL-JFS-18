@@ -23,9 +23,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
-/**
- * Separation of Concerns: services contain application orchestration and delegate storage through repositories/adapters.
- */
 
 public class UnitIssuanceService {
 
@@ -62,76 +59,90 @@ public class UnitIssuanceService {
         BloodUnit unit = unitRepo.findById(unitBarcode)
                 .orElseThrow(() -> new IllegalArgumentException("Barcode '" + unitBarcode + "' not found."));
 
-        // Capture optimistic version snapshots before entering critical section
         long expectedUnitVersion = unit.getVersion();
         long expectedRequestVersion = request.getVersion();
-
         validateIssuancePreconditions(request, unit, processingFee);
 
-        // Deterministic dual-lock ordering (unit -> request) prevents deadlock and lost request increments
+        // Deterministic dual-lock ordering (unit -> request) prevents deadlock
         synchronized (unit) {
             synchronized (request) {
-                if (unit.getVersion() != expectedUnitVersion || !unit.getStatus().isAvailableForIssue()) {
-                    log.warn("correlationId={} event=UNIT_OPTIMISTIC_LOCK_CONFLICT unitBarcode={} expectedVersion={} actualVersion={}",
-                            correlationId, unitBarcode, expectedUnitVersion, unit.getVersion());
-                    throw new ConcurrentModificationException(
-                            "Optimistic lock conflict: BloodUnit " + unitBarcode + " was modified by another transaction.");
-                }
-                if (request.getVersion() != expectedRequestVersion || !request.getStatus().isOpen()) {
-                    log.warn("correlationId={} event=REQUEST_OPTIMISTIC_LOCK_CONFLICT requestId={} expectedVersion={} actualVersion={}",
-                            correlationId, requestId, expectedRequestVersion, request.getVersion());
-                    throw new ConcurrentModificationException(
-                            "Optimistic lock conflict: BloodRequest " + requestId + " was modified by another transaction.");
-                }
+                verifyVersionsAndAvailability(
+                        correlationId, request, unit, expectedRequestVersion, expectedUnitVersion);
 
-                UnitStatus previousUnitStatus = unit.getStatus();
-                RequestStatus previousRequestStatus = request.getStatus();
-                int previousUnitsFulfilled = request.getUnitsFulfilled();
+                UnitStatus prevUnitStatus = unit.getStatus();
+                RequestStatus prevReqStatus = request.getStatus();
+                int prevFulfilled = request.getUnitsFulfilled();
 
                 try {
-                    Instant nowUtc = Instant.now(clock);
-                    BigDecimal normalizedFee = processingFee.setScale(2, RoundingMode.HALF_UP);
-                    String issuanceId = "ISS-" + ISSUANCE_SEQ.incrementAndGet();
-
-                    // Step 1: Transition BloodUnit to ISSUED & increment version
-                    unit.setStatus(new UnitStatus.Issued(request.getRequestId(), request.getHospitalName(), nowUtc));
-                    unit.incrementVersion();
-                    unitRepo.save(unit);
-
-                    // Step 2: Increment BloodRequest fulfillment & increment version
-                    int newFulfilled = previousUnitsFulfilled + 1;
-                    request.setUnitsFulfilled(newFulfilled);
-                    if (newFulfilled >= request.getUnitsRequired()) {
-                        request.setStatus(new RequestStatus.Fulfilled(unit.getBarcode(), nowUtc));
-                    }
-                    request.incrementVersion();
-                    requestRepo.save(request);
-
-                    // Step 3: Execute downstream billing/audit step
-                    if (postMutationHook != null && !postMutationHook.getAsBoolean()) {
-                        throw new IllegalStateException("Downstream billing/audit persistence failed.");
-                    }
-
-                    UnitIssuanceResultDto result = new UnitIssuanceResultDto(
-                            issuanceId, correlationId, request.getRequestId(), unit.getBarcode(),
-                            request.getHospitalName(), normalizedFee, nowUtc,
-                            unit.getVersion(), request.getVersion()
-                    );
-                    issuanceLedger.put(unit.getBarcode(), result);
-
-                    log.info("correlationId={} event=UNIT_ISSUED issuanceId={} requestId={} unitBarcode={} feeUtc={}",
-                            correlationId, issuanceId, request.getRequestId(), unit.getBarcode(), normalizedFee);
-                    return result;
-
+                    return executeAtomicIssuance(
+                            correlationId, request, unit, processingFee, postMutationHook);
                 } catch (RuntimeException ex) {
-                    rollbackInMemoryState(unit, previousUnitStatus, expectedUnitVersion,
-                            request, previousRequestStatus, previousUnitsFulfilled, expectedRequestVersion);
+                    rollbackInMemoryState(unit, prevUnitStatus, expectedUnitVersion,
+                            request, prevReqStatus, prevFulfilled, expectedRequestVersion);
                     log.error("correlationId={} event=TRANSACTION_ROLLED_BACK requestId={} unitBarcode={} reason={}",
                             correlationId, requestId, unitBarcode, ex.getMessage());
                     throw ex;
                 }
             }
         }
+    }
+
+    private void verifyVersionsAndAvailability(
+            String correlationId,
+            BloodRequest request,
+            BloodUnit unit,
+            long expectedRequestVersion,
+            long expectedUnitVersion) {
+        if (unit.getVersion() != expectedUnitVersion || !unit.getStatus().isAvailableForIssue()) {
+            log.warn("correlationId={} event=UNIT_OPTIMISTIC_LOCK_CONFLICT unitBarcode={} expectedVersion={} actualVersion={}",
+                    correlationId, unit.getBarcode(), expectedUnitVersion, unit.getVersion());
+            throw new ConcurrentModificationException(
+                    "Optimistic lock conflict: BloodUnit " + unit.getBarcode() + " was modified by another transaction.");
+        }
+        if (request.getVersion() != expectedRequestVersion || !request.getStatus().isOpen()) {
+            log.warn("correlationId={} event=REQUEST_OPTIMISTIC_LOCK_CONFLICT requestId={} expectedVersion={} actualVersion={}",
+                    correlationId, request.getRequestId(), expectedRequestVersion, request.getVersion());
+            throw new ConcurrentModificationException(
+                    "Optimistic lock conflict: BloodRequest " + request.getRequestId() + " was modified by another transaction.");
+        }
+    }
+
+    private UnitIssuanceResultDto executeAtomicIssuance(
+            String correlationId,
+            BloodRequest request,
+            BloodUnit unit,
+            BigDecimal processingFee,
+            BooleanSupplier postMutationHook) {
+        Instant nowUtc = Instant.now(clock);
+        BigDecimal normalizedFee = processingFee.setScale(2, RoundingMode.HALF_UP);
+        String issuanceId = "ISS-" + ISSUANCE_SEQ.incrementAndGet();
+
+        unit.setStatus(new UnitStatus.Issued(request.getRequestId(), request.getHospitalName(), nowUtc));
+        unit.incrementVersion();
+        unitRepo.save(unit);
+
+        int newFulfilled = request.getUnitsFulfilled() + 1;
+        request.setUnitsFulfilled(newFulfilled);
+        if (newFulfilled >= request.getUnitsRequired()) {
+            request.setStatus(new RequestStatus.Fulfilled(unit.getBarcode(), nowUtc));
+        }
+        request.incrementVersion();
+        requestRepo.save(request);
+
+        if (postMutationHook != null && !postMutationHook.getAsBoolean()) {
+            throw new IllegalStateException("Downstream billing/audit persistence failed.");
+        }
+
+        UnitIssuanceResultDto result = new UnitIssuanceResultDto(
+                issuanceId, correlationId, request.getRequestId(), unit.getBarcode(),
+                request.getHospitalName(), normalizedFee, nowUtc,
+                unit.getVersion(), request.getVersion()
+        );
+        issuanceLedger.put(unit.getBarcode(), result);
+
+        log.info("correlationId={} event=UNIT_ISSUED issuanceId={} requestId={} unitBarcode={} feeUtc={}",
+                correlationId, issuanceId, request.getRequestId(), unit.getBarcode(), normalizedFee);
+        return result;
     }
 
     private void validateIssuancePreconditions(BloodRequest request, BloodUnit unit, BigDecimal processingFee) {
