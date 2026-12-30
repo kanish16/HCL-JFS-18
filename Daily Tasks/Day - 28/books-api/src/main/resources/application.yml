@@ -1,6 +1,12 @@
 server:
   port: 8080
 
+jwt:
+  # Base64-encoded 256-bit secret key (replace with an env var in production)
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  access-token-expiration-ms: 300000     # 5 minutes
+  refresh-token-expiration-ms: 604800000 # 7 days
+
 spring:
   application:
     name: books-api
