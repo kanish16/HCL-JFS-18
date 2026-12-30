@@ -18,6 +18,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -50,6 +51,7 @@ public class BookController {
                     content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))
             )
     })
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @GetMapping
     public ResponseEntity<List<Book>> getBooks(
             @Parameter(description = "Filter by partial case-insensitive title", example = "Clean")
@@ -137,6 +139,7 @@ public class BookController {
                     content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))
             )
     })
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     public ResponseEntity<Book> createBook(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -178,6 +181,7 @@ public class BookController {
                     content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))
             )
     })
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping(value = "/{id}", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     public ResponseEntity<Book> updateBook(
             @Parameter(description = "Book ID", example = "1") @PathVariable Long id,
@@ -200,6 +204,7 @@ public class BookController {
                     content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))
             )
     })
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping(value = "/{id}", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     public ResponseEntity<Book> patchBook(
             @Parameter(description = "Book ID", example = "1") @PathVariable Long id,
@@ -225,6 +230,7 @@ public class BookController {
                     content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))
             )
     })
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBook(
             @Parameter(description = "Book ID", example = "1") @PathVariable Long id
@@ -247,6 +253,7 @@ public class BookController {
     }
 
     @PostMapping("/{id}/borrow")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<BorrowResponse> borrowBook(
             @PathVariable Long id,
             @Valid @RequestBody BorrowRequest request
