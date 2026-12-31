@@ -1,0 +1,12 @@
+2026-12-31T09:44:46.158+05:30 INFO  [main] [correlationId=] c.e.booksapi.BooksApiApplication - Started BooksApiApplication in 7.53 seconds (process running for 7.93)
+2026-12-31T09:44:46.169+05:30 INFO  [main] [correlationId=] c.e.booksapi.BooksApiApplication - Application started name=books-api profile=default port=8080
+2026-12-31T09:45:43.535+05:30 INFO  [http-nio-8080-exec-1] [correlationId=] o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-31T09:45:43.537+05:30 INFO  [http-nio-8080-exec-1] [correlationId=] o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-12-31T09:45:43.557+05:30 INFO  [http-nio-8080-exec-1] [correlationId=] o.s.web.servlet.DispatcherServlet - Completed initialization in 19 ms
+2026-12-31T09:45:44.418+05:30 INFO  [http-nio-8080-exec-1] [correlationId=9c86c4c9-53e5-405f-8172-782d01333800] c.e.booksapi.service.AuthService - Login succeeded
+2026-12-31T09:45:44.448+05:30 INFO  [http-nio-8080-exec-1] [correlationId=9c86c4c9-53e5-405f-8172-782d01333800] c.e.b.controller.AuthController - HTTP POST /api/v1/auth/login completed status=200 outcome=success
+2026-12-31T09:46:59.847+05:30 INFO  [http-nio-8080-exec-5] [correlationId=1ef23e92-8079-4a1f-8a2b-792bfe0021e6] c.e.booksapi.service.AuthService - Login succeeded
+2026-12-31T09:46:59.873+05:30 INFO  [http-nio-8080-exec-5] [correlationId=1ef23e92-8079-4a1f-8a2b-792bfe0021e6] c.e.b.controller.AuthController - HTTP POST /api/v1/auth/login completed status=200 outcome=success
+2026-12-31T09:47:40.142+05:30 WARN  [http-nio-8080-exec-8] [correlationId=279d55cd-cf87-48e9-96a2-4533537ea7c4] c.e.b.e.GlobalExceptionHandler - Request validation failed method=POST path=/api/v1/books status=400 fieldCount=5
+2026-12-31T09:48:24.493+05:30 WARN  [http-nio-8080-exec-10] [correlationId=592dfd14-8eb2-432b-b337-83fba446a518] c.e.b.s.JwtAuthenticationFilter - JWT rejected method=GET path=/api/v1/books status=401 reason=invalid_or_tampered
+2026-12-31T09:49:36.791+05:30 INFO  [http-nio-8080-exec-2] [correlationId=test-req-001] c.e.b.controller.BookController - HTTP GET /api/v1/books completed status=200
