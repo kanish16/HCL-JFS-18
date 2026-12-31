@@ -17,6 +17,8 @@ import com.example.booksapi.model.BorrowRequest;
 import com.example.booksapi.model.BorrowResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
@@ -24,6 +26,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class BookService {
 
+    private static final Logger logger = LoggerFactory.getLogger(BookService.class);
     private final BookRepository bookRepository;
     private final AuthorRepository authorRepository;
     private final BorrowRecordRepository borrowRecordRepository;
@@ -75,7 +78,9 @@ public class BookService {
                 request.category().trim(),
                 request.availableCopies()
         );
-        return toBookDto(bookRepository.save(entity));
+        Book created = toBookDto(bookRepository.save(entity));
+        logger.info("Book created bookId={}", created.id());
+        return created;
     }
 
     public List<Book> searchBooks(String title, String author, String category, Boolean available) {
@@ -125,7 +130,9 @@ public class BookService {
                 request.category().trim(),
                 request.availableCopies()
         );
-        return toBookDto(bookRepository.save(entity));
+        Book created = toBookDto(bookRepository.save(entity));
+        logger.info("Book created bookId={}", created.id());
+        return created;
     }
 
     @Transactional
@@ -239,6 +246,7 @@ public class BookService {
                 .orElseThrow(() -> new BookNotFoundException(bookId));
 
         if (book.getAvailableCopies() <= 0) {
+            logger.warn("Book borrow rejected bookId={} reason=no_available_copies", bookId);
             throw new IllegalStateException("No available copies left for book: " + book.getTitle());
         }
 
@@ -253,10 +261,11 @@ public class BookService {
 
         // Step C: demo rollback — both the copy decrement AND borrow record are undone
         if (request.simulateFailure()) {
+            logger.warn("Book borrow transaction rollback bookId={} reason=simulated_failure", bookId);
             throw new IllegalStateException("Simulated failure after decrement — transaction rolled back!");
         }
 
-        return new BorrowResponse(
+        BorrowResponse response = new BorrowResponse(
                 record.getId(),
                 updatedBook.getId(),
                 updatedBook.getTitle(),
@@ -264,5 +273,7 @@ public class BookService {
                 updatedBook.getAvailableCopies(),
                 updatedBook.getVersion()
         );
+        logger.info("Book borrowed bookId={} borrowRecordId={}", bookId, record.getId());
+        return response;
     }
 }

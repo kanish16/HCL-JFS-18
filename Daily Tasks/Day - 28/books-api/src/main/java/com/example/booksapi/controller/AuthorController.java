@@ -18,6 +18,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -32,6 +34,7 @@ import java.util.List;
 @Tag(name = "Authors", description = "Author lookup and nested /authors/{id}/books endpoints")
 public class AuthorController {
 
+    private static final Logger logger = LoggerFactory.getLogger(AuthorController.class);
     private final BookService bookService;
 
     public AuthorController(BookService bookService) {
@@ -42,7 +45,9 @@ public class AuthorController {
     @ApiResponse(responseCode = "200", description = "Authors retrieved successfully")
     @GetMapping
     public ResponseEntity<List<Author>> getAllAuthors() {
-        return ResponseEntity.ok(bookService.getAllAuthors());
+        List<Author> authors = bookService.getAllAuthors();
+        logger.info("HTTP GET /api/v1/authors completed status=200");
+        return ResponseEntity.ok(authors);
     }
 
     @Operation(summary = "Get an author by ID", description = "Retrieves a single author by ID.")
@@ -58,7 +63,9 @@ public class AuthorController {
     public ResponseEntity<Author> getAuthorById(
             @Parameter(description = "Author ID", example = "1") @PathVariable Long id
     ) {
-        return ResponseEntity.ok(bookService.getAuthorById(id));
+        Author author = bookService.getAuthorById(id);
+        logger.info("HTTP GET /api/v1/authors/{} completed status=200", id);
+        return ResponseEntity.ok(author);
     }
 
     @Operation(summary = "List all books by a specific author", description = "Nested resource endpoint returning all books written by the given author.")
@@ -74,7 +81,9 @@ public class AuthorController {
     public ResponseEntity<List<Book>> getBooksByAuthor(
             @Parameter(description = "Author ID", example = "1") @PathVariable Long id
     ) {
-        return ResponseEntity.ok(bookService.getBooksByAuthorId(id));
+        List<Book> books = bookService.getBooksByAuthorId(id);
+        logger.info("HTTP GET /api/v1/authors/{}/books completed status=200", id);
+        return ResponseEntity.ok(books);
     }
 
     @Operation(summary = "Create a book under a specific author", description = "Creates a new book linked to the given author ID and returns 201 Created.")
@@ -123,11 +132,14 @@ public class AuthorController {
                 .path("/api/v1/books/{bookId}")
                 .buildAndExpand(created.id())
                 .toUri();
+        logger.info("HTTP POST /api/v1/authors/{}/books completed status=201 bookId={}", id, created.id());
         return ResponseEntity.created(location).body(created);
     }
 
     @GetMapping("/with-books")
     public ResponseEntity<List<AuthorWithBooksResponse>> getAuthorsWithBooks() {
-        return ResponseEntity.ok(bookService.getAuthorsWithBooks());
+        List<AuthorWithBooksResponse> authors = bookService.getAuthorsWithBooks();
+        logger.info("HTTP GET /api/v1/authors/with-books completed status=200");
+        return ResponseEntity.ok(authors);
     }
 }

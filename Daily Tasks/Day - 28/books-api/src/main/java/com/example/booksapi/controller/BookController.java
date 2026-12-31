@@ -19,6 +19,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -33,6 +35,7 @@ import java.util.List;
 @Tag(name = "Books", description = "CRUD, search, and partial-update endpoints for library books")
 public class BookController {
 
+    private static final Logger logger = LoggerFactory.getLogger(BookController.class);
     private final BookService bookService;
 
     public BookController(BookService bookService) {
@@ -63,7 +66,9 @@ public class BookController {
             @Parameter(description = "Filter by stock availability (true = availableCopies > 0)", example = "true")
             @RequestParam(required = false) Boolean available
     ) {
-        return ResponseEntity.ok(bookService.searchBooks(title, author, category, available));
+        List<Book> books = bookService.searchBooks(title, author, category, available);
+        logger.info("HTTP GET /api/v1/books completed status=200");
+        return ResponseEntity.ok(books);
     }
 
     @Operation(summary = "Get a book by ID", description = "Returns a single book by its unique identifier.")
@@ -96,7 +101,9 @@ public class BookController {
     public ResponseEntity<Book> getBookById(
             @Parameter(description = "Book ID", example = "1") @PathVariable Long id
     ) {
-        return ResponseEntity.ok(bookService.getById(id));
+        Book book = bookService.getById(id);
+        logger.info("HTTP GET /api/v1/books/{} completed status=200", id);
+        return ResponseEntity.ok(book);
     }
 
     @Operation(
@@ -164,6 +171,7 @@ public class BookController {
                 .path("/{id}")
                 .buildAndExpand(created.id())
                 .toUri();
+        logger.info("HTTP POST /api/v1/books completed status=201 bookId={}", created.id());
         return ResponseEntity.created(location).body(created);
     }
 
@@ -187,7 +195,9 @@ public class BookController {
             @Parameter(description = "Book ID", example = "1") @PathVariable Long id,
             @Valid @RequestBody BookRequest request
     ) {
-        return ResponseEntity.ok(bookService.update(id, request));
+        Book updated = bookService.update(id, request);
+        logger.info("HTTP PUT /api/v1/books/{} completed status=200", id);
+        return ResponseEntity.ok(updated);
     }
 
     @Operation(summary = "Partially update an existing book", description = "Updates only the non-null fields provided in the request body.")
@@ -218,7 +228,9 @@ public class BookController {
             )
             @Valid @RequestBody BookPatchRequest patchRequest
     ) {
-        return ResponseEntity.ok(bookService.patch(id, patchRequest));
+        Book updated = bookService.patch(id, patchRequest);
+        logger.info("HTTP PATCH /api/v1/books/{} completed status=200", id);
+        return ResponseEntity.ok(updated);
     }
 
     @Operation(summary = "Delete a book", description = "Deletes a book by ID and returns 204 No Content.")
@@ -236,6 +248,7 @@ public class BookController {
             @Parameter(description = "Book ID", example = "1") @PathVariable Long id
     ) {
         bookService.delete(id);
+        logger.info("HTTP DELETE /api/v1/books/{} completed status=204", id);
         return ResponseEntity.noContent().build();
     }
 
@@ -249,7 +262,11 @@ public class BookController {
         Sort sort = direction.equalsIgnoreCase("desc")
                 ? Sort.by(sortBy).descending()
                 : Sort.by(sortBy).ascending();
-        return ResponseEntity.ok(bookService.getBooksPaged(PageRequest.of(page, size, sort)));
+        Page<Book> books = bookService.getBooksPaged(PageRequest.of(page, size, sort));
+        logger.info("HTTP GET /api/v1/books/paged completed status=200");
+        logger.debug("Book page requested page={} size={} direction={}",
+                page, size, direction.equalsIgnoreCase("desc") ? "desc" : "asc");
+        return ResponseEntity.ok(books);
     }
 
     @PostMapping("/{id}/borrow")
@@ -258,6 +275,8 @@ public class BookController {
             @PathVariable Long id,
             @Valid @RequestBody BorrowRequest request
     ) {
-        return ResponseEntity.ok(bookService.borrowBook(id, request));
+        BorrowResponse borrowed = bookService.borrowBook(id, request);
+        logger.info("HTTP POST /api/v1/books/{}/borrow completed status=200", id);
+        return ResponseEntity.ok(borrowed);
     }
 }

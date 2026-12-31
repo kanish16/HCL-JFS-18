@@ -18,6 +18,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.net.URI;
@@ -26,6 +28,7 @@ import java.time.Instant;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    private static final Logger logger = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
     private final ObjectMapper objectMapper;
@@ -41,9 +44,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        return path.startsWith("/api/v1/auth/")
+        boolean skip = path.startsWith("/api/v1/auth/")
                 || path.startsWith("/swagger-ui")
                 || path.startsWith("/v3/api-docs");
+        if (skip) {
+            logger.debug("JWT filter skipped method={} path={}", request.getMethod(), path);
+        }
+        return skip;
     }
 
     @Override
@@ -56,6 +63,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         final String authHeader = request.getHeader("Authorization");
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            logger.debug("JWT authentication not attempted method={} path={} reason=no_bearer_token",
+                    request.getMethod(), request.getRequestURI());
             filterChain.doFilter(request, response);
             return;
         }
@@ -82,8 +91,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
 
         } catch (ExpiredJwtException ex) {
+            logger.warn("JWT rejected method={} path={} status=401 reason=expired",
+                    request.getMethod(), request.getRequestURI());
             writeUnauthorized(response, request, "Access token expired. Please use /api/v1/auth/refresh.");
         } catch (JwtException | IllegalArgumentException ex) {
+            logger.warn("JWT rejected method={} path={} status=401 reason=invalid_or_tampered",
+                    request.getMethod(), request.getRequestURI());
             writeUnauthorized(response, request, "Invalid or tampered JWT token.");
         }
     }

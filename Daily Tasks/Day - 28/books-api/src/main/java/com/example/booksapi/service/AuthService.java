@@ -16,6 +16,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -23,6 +25,7 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
+    private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
     private final UserRepository userRepository;
@@ -46,9 +49,14 @@ public class AuthService {
 
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.username(), request.password())
-        );
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.username(), request.password())
+            );
+        } catch (BadCredentialsException ex) {
+            logger.warn("Login rejected reason=invalid_credentials");
+            throw ex;
+        }
 
         UserEntity user = userRepository.findByUsername(request.username())
                 .orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
@@ -56,6 +64,7 @@ public class AuthService {
         UserDetails userDetails = userDetailsService.loadUserByUsername(user.getUsername());
         String accessToken = jwtService.generateAccessToken(userDetails);
         RefreshTokenEntity refreshToken = createRefreshToken(user);
+        logger.info("Login succeeded");
 
         return new AuthResponse(
                 "Bearer",
@@ -68,9 +77,13 @@ public class AuthService {
     @Transactional
     public AuthResponse refresh(RefreshRequest request) {
         RefreshTokenEntity stored = refreshTokenRepository.findByToken(request.refreshToken())
-                .orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
+                .orElseThrow(() -> {
+                    logger.warn("Refresh rejected reason=unknown_token");
+                    return new BadCredentialsException("Invalid refresh token");
+                });
 
         if (stored.isRevoked() || stored.getExpiresAt().isBefore(Instant.now())) {
+            logger.warn("Refresh rejected reason=expired_or_revoked");
             throw new BadCredentialsException("Refresh token expired or revoked. Please log in again.");
         }
 
@@ -82,6 +95,7 @@ public class AuthService {
         UserDetails userDetails = userDetailsService.loadUserByUsername(user.getUsername());
         String newAccessToken = jwtService.generateAccessToken(userDetails);
         RefreshTokenEntity newRefreshToken = createRefreshToken(user);
+        logger.info("Token pair refreshed");
 
         return new AuthResponse(
                 "Bearer",
@@ -97,6 +111,7 @@ public class AuthService {
             token.setRevoked(true);
             refreshTokenRepository.save(token);
         });
+        logger.info("Logout completed");
     }
 
     private RefreshTokenEntity createRefreshToken(UserEntity user) {
