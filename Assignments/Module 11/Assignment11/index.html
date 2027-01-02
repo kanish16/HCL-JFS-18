@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Student profile, academic projects, skills, and event registration for Maya Chen.">
+  <title>Maya Chen | Student Profile</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="hero">
+      <div class="container hero-content">
+        <img
+          class="profile-avatar"
+          src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Crect width='160' height='160' rx='80' fill='%23dbeaf0'/%3E%3Ccircle cx='80' cy='58' r='29' fill='%23bd8066'/%3E%3Cpath d='M34 145c5-31 23-48 46-48s41 17 46 48' fill='%231c5d7a'/%3E%3Cpath d='M50 56c1-26 17-39 33-39 20 0 31 15 31 34-10-9-17-14-34-13-11 1-20 9-30 18' fill='%233b302e'/%3E%3C/svg%3E"
+          alt="Illustrated profile avatar of Maya Chen with dark hair and a blue shirt">
+        <div>
+          <p class="eyebrow">Student profile</p>
+          <h1>Kanishkar</h1>
+          <p class="hero-subtitle">B.Tech. Information Technology</p>
+          <p class="hero-detail">Bannari Amman Institute of Technology · Class of 2027</p>
+        </div>
+      </div>
+    </div>
+    <nav class="site-nav" aria-label="Main navigation">
+      <div class="container nav-inner">
+        <a class="brand-link" href="#top">Kanishkar</a>
+        <ul class="nav-links">
+          <li><a href="#profile">Profile</a></li>
+          <li><a href="#skills">Skills</a></li>
+          <li><a href="#projects">Projects</a></li>
+          <li><a href="#register">Register</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="container content-section" id="profile" aria-labelledby="profile-heading">
+      <div class="row align-items-center g-4">
+        <div class="col-12 col-lg-7">
+          <p class="eyebrow">A little about me</p>
+          <h2 id="profile-heading">Curious by nature, building for people</h2>
+          <p class="section-lead">I’m a Information Technology student who enjoys turning thoughtful ideas into useful, accessible software.</p>
+          <p>My coursework spans software engineering, data structures, and human-computer interaction. Outside class, I collaborate with student teams, mentor first-year learners, and look for ways technology can make everyday services easier to use.</p>
+        </div>
+        <div class="col-12 col-lg-5">
+          <aside class="profile-facts" aria-label="Student details">
+            <h3>At a glance</h3>
+            <dl class="mb-0">
+              <div><dt>Year</dt><dd>Final year</dd></div>
+              <div><dt>Focus</dt><dd>Java FullStack development &amp; accessibility</dd></div>
+              <div><dt>Based in</dt><dd>Karamadai, Coimbatore</dd></div>
+            </dl>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tint" id="skills" aria-labelledby="skills-heading">
+      <div class="container content-section">
+        <p class="eyebrow">What I work with</p>
+        <h2 id="skills-heading">Skills</h2>
+        <p class="section-lead">A growing toolkit for designing and delivering dependable experiences.</p>
+        <ul class="skill-list" aria-label="Technical and collaborative skills">
+          <li>HTML5 &amp; CSS3</li>
+          <li>JavaScript</li>
+          <li>Bootstrap 5</li>
+          <li>Java</li>
+          <li>Git &amp; GitHub</li>
+          <li>Responsive design</li>
+          <li>Accessibility</li>
+          <li>Team collaboration</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="container content-section" id="projects" aria-labelledby="projects-heading">
+      <p class="eyebrow">Learning through making</p>
+      <h2 id="projects-heading">Academic projects &amp; achievements</h2>
+      <div class="row g-4 mt-1">
+        <div class="col-12 col-md-6 col-lg-4">
+          <article class="project-card h-100">
+            <p class="project-type">Web application</p>
+            <h3>Campus Connect</h3>
+            <p>A responsive events directory that helps students discover clubs, workshops, and campus activities.</p>
+            <p class="project-note">Role: Front-end developer · 2026</p>
+          </article>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4">
+          <article class="project-card h-100">
+            <p class="project-type">Data project</p>
+            <h3>Transit Patterns</h3>
+            <p>A Java analysis of public transit data that highlights service trends around local universities.</p>
+            <p class="project-note">Role: Data analyst · 2025</p>
+          </article>
+        </div>
+        <div class="col-12 col-md-6 col-lg-4">
+          <article class="project-card h-100">
+            <p class="project-type">Recognition</p>
+            <h3>Student Design Showcase</h3>
+            <p>Recognized by faculty for an inclusive prototype that makes peer tutoring easier to find and book.</p>
+            <p class="project-note">Audience choice · 2025</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tint" id="register" aria-labelledby="register-heading">
+      <div class="container content-section">
+        <div class="row justify-content-center">
+          <div class="col-12 col-xl-10">
+            <div class="registration-card">
+              <div class="mb-4">
+                <p class="eyebrow">Get involved</p>
+                <h2 id="register-heading">Student event registration</h2>
+                <p class="section-lead mb-0">Sign up for the student technology and careers meetup.</p>
+              </div>
+              <form action="#" method="get">
+                <div class="row g-3">
+                  <div class="col-12 col-md-6">
+                    <label for="full-name" class="form-label">Full name <span aria-hidden="true">*</span></label>
+                    <input class="form-control" id="full-name" name="full-name" type="text" autocomplete="name" required>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <label for="email" class="form-label">Email address <span aria-hidden="true">*</span></label>
+                    <input class="form-control" id="email" name="email" type="email" autocomplete="email" required>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <label for="phone" class="form-label">Phone number</label>
+                    <input class="form-control" id="phone" name="phone" type="tel" autocomplete="tel" pattern="[0-9()+.\s-]{7,20}" placeholder="+1 555 123 4567" aria-describedby="phone-help">
+                    <div id="phone-help" class="form-text">Use 7–20 digits, spaces, or + ( ) . - characters.</div>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <label for="date-of-birth" class="form-label">Date of birth <span aria-hidden="true">*</span></label>
+                    <input class="form-control" id="date-of-birth" name="date-of-birth" type="date" autocomplete="bday" required>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <label for="password" class="form-label">Create password <span aria-hidden="true">*</span></label>
+                    <input class="form-control" id="password" name="password" type="password" minlength="8" autocomplete="new-password" aria-describedby="password-help" required>
+                    <div id="password-help" class="form-text">Use at least 8 characters.</div>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <label for="department" class="form-label">Department / track</label>
+                    <select class="form-select" id="department" name="department">
+                      <option value="">Choose a department</option>
+                      <option value="computer-science">Computer Science</option>
+                      <option value="design">Design &amp; Human-Computer Interaction</option>
+                      <option value="data-science">Data Science</option>
+                      <option value="business">Business &amp; Entrepreneurship</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <fieldset class="choice-group">
+                      <legend>Year of study</legend>
+                      <div class="choice-options">
+                        <div class="form-check"><input class="form-check-input" id="year-first" name="year" type="radio" value="first"><label class="form-check-label" for="year-first">First year</label></div>
+                        <div class="form-check"><input class="form-check-input" id="year-second" name="year" type="radio" value="second"><label class="form-check-label" for="year-second">Second year</label></div>
+                        <div class="form-check"><input class="form-check-input" id="year-third" name="year" type="radio" value="third"><label class="form-check-label" for="year-third">Third year</label></div>
+                        <div class="form-check"><input class="form-check-input" id="year-fourth" name="year" type="radio" value="fourth"><label class="form-check-label" for="year-fourth">Fourth year or above</label></div>
+                      </div>
+                    </fieldset>
+                  </div>
+                  <div class="col-12">
+                    <fieldset class="choice-group">
+                      <legend>Areas of interest</legend>
+                      <div class="choice-options">
+                        <div class="form-check"><input class="form-check-input" id="interest-web" name="interests" type="checkbox" value="web"><label class="form-check-label" for="interest-web">Web development</label></div>
+                        <div class="form-check"><input class="form-check-input" id="interest-data" name="interests" type="checkbox" value="data"><label class="form-check-label" for="interest-data">Data &amp; AI</label></div>
+                        <div class="form-check"><input class="form-check-input" id="interest-design" name="interests" type="checkbox" value="design"><label class="form-check-label" for="interest-design">Product design</label></div>
+                        <div class="form-check"><input class="form-check-input" id="interest-careers" name="interests" type="checkbox" value="careers"><label class="form-check-label" for="interest-careers">Career development</label></div>
+                      </div>
+                    </fieldset>
+                  </div>
+                  <div class="col-12">
+                    <label for="bio" class="form-label">Short bio</label>
+                    <textarea class="form-control" id="bio" name="bio" rows="4" maxlength="300" placeholder="Tell us a little about yourself (up to 300 characters)."></textarea>
+                  </div>
+                  <div class="col-12">
+                    <div class="form-check terms-check">
+                      <input class="form-check-input" id="terms" name="terms" type="checkbox" required>
+                      <label class="form-check-label" for="terms">I agree to the event terms and privacy notice. <span aria-hidden="true">*</span></label>
+                    </div>
+                  </div>
+                  <div class="col-12 form-actions">
+                    <button class="btn btn-primary" type="submit">Register</button>
+                    <button class="btn btn-outline-secondary" type="reset">Reset form</button>
+                    <span class="required-note"><span aria-hidden="true">*</span> Required fields</span>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <p class="mb-1">Contact Kanishkar: <a href="kanishkarm.it23@bitsathy.ac.in">kanishkarm.it23@bitsathy.ac.in</a></p>
+      <p class="mb-0">&copy; 2027 Kanishkar · Student profile and portfolio</p>
+    </div>
+  </footer>
+</body>
+</html>

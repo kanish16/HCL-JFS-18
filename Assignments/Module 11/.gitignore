@@ -1,0 +1,14 @@
+# IntelliJ IDEA files
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code / Editor files
+.vscode/
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+desktop.ini
